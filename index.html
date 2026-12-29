@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Tap Your Feet</title>
+<meta name="description" content="Jeu de rythme : tape à gauche et à droite, en musique.">
+<meta name="theme-color" content="#2b1a63">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tap Your Feet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="preload" href="polices/lilita-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-ecran="menu">
+<canvas id="scene" aria-label="Zone de jeu : tape à gauche ou à droite"></canvas>
+
+<div id="hud" aria-hidden="true">
+  <div id="progression"><i></i></div>
+  <div id="score"><b>0</b><span id="multi"></span></div>
+  <div id="combo"><small>Combo</small><b>0</b></div>
+  <div id="banniere"><span></span></div>
+  <div id="tenue"><i></i></div>
+  <div id="jugement"></div>
+  <div id="compte"></div>
+</div>
+<button id="btn-pause" class="rond" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+
+<main id="menu" class="ecran">
+  <button id="btn-reglages" class="rond" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 6h9v3H4zM17 6h3v3h-3zM13 4h4v7h-4zM4 15h3v3H4zM11 15h9v3h-9zM7 13h4v7H7z"/></svg></button>
+  <h1><span>Tap</span> <span>Your</span> <span>Feet</span></h1>
+  <section class="panneau">
+    <div id="morceau"><div><h2>…</h2><p></p></div><p id="record"></p></div>
+    <div id="niveaux" role="radiogroup" aria-label="Difficulté">
+      <button role="radio" data-n="facile">Facile</button>
+      <button role="radio" data-n="normal">Normal</button>
+      <button role="radio" data-n="difficile">Difficile</button>
+    </div>
+    <button id="btn-jouer" class="gros">Jouer</button>
+    <p id="astuce">Tape à gauche et à droite de l’écran avec tes pouces.</p>
+  </section>
+</main>
+
+<div id="pause" class="ecran voile">
+  <section class="panneau">
+    <h2>Pause</h2>
+    <button id="btn-reprendre" class="gros">Reprendre</button>
+    <button id="btn-recommencer" class="second">Recommencer</button>
+    <button id="btn-quitter" class="second">Quitter</button>
+  </section>
+</div>
+
+<div id="resultat" class="ecran voile">
+  <section class="panneau">
+    <div id="rang"></div>
+    <h2 id="r-titre"></h2>
+    <p id="r-score"></p>
+    <dl id="r-detail"></dl>
+    <button id="btn-rejouer" class="gros">Rejouer</button>
+    <button id="btn-menu" class="second">Menu</button>
+  </section>
+</div>
+
+<div id="reglages" class="ecran voile">
+  <section class="panneau">
+    <h2>Réglages</h2>
+    <label class="ligne"><span>Bruit des pas</span><input type="checkbox" id="opt-sons"></label>
+    <div class="ligne"><span>Décalage du son</span>
+      <span class="pas"><button id="dec-moins" aria-label="Moins 5 millisecondes">−</button><output id="dec">0 ms</output><button id="dec-plus" aria-label="Plus 5 millisecondes">+</button></span></div>
+    <p class="aide">Avec des écouteurs Bluetooth, le son arrive en retard. Lance le réglage automatique et tape en rythme.</p>
+    <button id="btn-calibrer" class="second">Régler automatiquement</button>
+    <p id="installer" class="aide" hidden>Pour installer le jeu : Partager, puis « Sur l’écran d’accueil ».</p>
+    <button id="btn-fermer" class="gros">Fermer</button>
+  </section>
+</div>
+
+<div id="calibrage" class="ecran voile">
+  <section class="panneau">
+    <h2>Tape en rythme</h2>
+    <p class="aide">Écoute les battements et tape sur le rond à chaque « toc ».</p>
+    <button id="cal-zone" aria-label="Taper en rythme"><b>0 / 12</b></button>
+    <button id="cal-annuler" class="second">Annuler</button>
+  </section>
+</div>
+<noscript>Ce jeu a besoin de JavaScript.</noscript>
+<script type="module" src="js/jeu.js"></script>
+</body>
+</html>
