@@ -1,4 +1,12 @@
 [
   {"id": "courant-alternatif", "titre": "Courant alternatif", "style": "Électro mélodique", "bpm": 126, "volume": 1},
-  {"id": "sous-sol", "titre": "Sous-sol", "style": "Techno lourde", "bpm": 136, "volume": 1}
+  {"id": "sous-sol", "titre": "Sous-sol", "style": "Techno lourde", "bpm": 136, "volume": 1},
+  {"id": "antre-du-roi", "titre": "L’antre du roi", "style": "Classique, d’après Grieg", "bpm": 140, "volume": 1},
+  {"id": "poussiere", "titre": "Poussière et santiags", "style": "Country électrique", "bpm": 124, "volume": 1},
+  {"id": "boule-a-facettes", "titre": "Boule à facettes", "style": "Disco-funk", "bpm": 118, "volume": 1},
+  {"id": "vertige", "titre": "Vertige", "style": "Drum & bass", "bpm": 174, "volume": 1},
+  {"id": "calle-sol", "titre": "Calle Sol", "style": "Reggaeton", "bpm": 98, "volume": 1},
+  {"id": "pixel-rush", "titre": "Pixel Rush", "style": "Chiptune 8 bits", "bpm": 150, "volume": 1},
+  {"id": "larsen", "titre": "Larsen", "style": "Rock lourd", "bpm": 146, "volume": 1},
+  {"id": "lagon-dub", "titre": "Lagon dub", "style": "Reggae dub", "bpm": 84, "volume": 1}
 ]

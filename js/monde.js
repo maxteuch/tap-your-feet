@@ -1,10 +1,11 @@
 // Le décor 3D : rue, façades-égaliseurs, public, baskets, notes. Aucune règle de jeu ici.
 import * as T from '../vendor/three.module.min.js';
+import { DECORS, chapeau } from './decors.js';
 
 export const VITESSE = 15;                       // unités par seconde : la route avance au rythme des notes
 const COUL = { rose: '#ff3a72', turquoise: '#0fc7c3', soleil: '#ffcb3d', craie: '#fff6e3', encre: '#1f1147' };
 const PISTE = [COUL.rose, COUL.turquoise], X = [-1.12, 1.12];
-let rendu, scene, camera, pieds = [], anneaux = [], ondes = [], troncons = [], public_ = [], matFenetres;
+let rendu, scene, camera, pieds = [], anneaux = [], ondes = [], troncons = [], public_ = [], matFenetres, matDecor, hemi, soleil, route, terre, ciel, astre, points, vPoints = 0, decorActuel = null;
 let pastilles = [], barres, trainees = [], confettis, defile = 0, menu = true, vueMenu = 1, secousse = 0;
 const particules = [], NB = 140, tmp = new T.Object3D(), cacher = new T.Matrix4().makeScale(0, 0, 0);
 
@@ -56,7 +57,7 @@ function coque(profil, z0, z1, { larg = 1, haut = 0, bas = 0, exp = 2.3, nz = 26
 }
 
 // ---------- basket montante, jambe ----------
-function basket(cote) {
+function basket(cote, [toile, revers]) {
   const s = cote ? -1 : 1, base = PISTE[cote], sombre = cote ? '#078f95' : '#cf1f58';
   //          z     demi-larg  haut   dévers
   const pr = [[-1.0, .04, .2, .05], [-.93, .3, .36, .05], [-.7, .47, .47, .04], [-.35, .55, .56, .02], [.1, .53, .7, 0], [.55, .47, .92, 0], [.95, .44, 1.16, 0], [1.3, .43, 1.22, 0], [1.6, .36, 1.0, 0], [1.76, .1, .6, 0]]
@@ -86,9 +87,9 @@ function basket(cote) {
   m.push([new T.TorusGeometry(.37, .1, 10, 26), sombre, M(0, 1.0, 1.32, Math.PI / 2 + 1.0)]);
   tube(0, .5, .36, .37, COUL.craie); tube(.5, .1, .375, .38, base); tube(.6, .09, .375, .38, COUL.craie); tube(.69, .1, .38, .385, base); tube(.79, .5, .38, .4, COUL.craie);
   const cu = d => M(0, o.y + ax.y * d, o.z + ax.z * d, Math.PI / 2 + inc);
-  m.push([new T.TorusGeometry(.5, .13, 12, 30), '#ffe08a', cu(1.12)]);
-  tube(1.12, .28, .62, .63, '#ffe08a'); m.push([new T.TorusGeometry(.56, .075, 10, 30), '#ffe08a', cu(1.4)]);
-  tube(1.38, 3.2, .56, .74, '#f59a1b');
+  m.push([new T.TorusGeometry(.5, .13, 12, 30), revers, cu(1.12)]);
+  tube(1.12, .28, .62, .63, revers); m.push([new T.TorusGeometry(.56, .075, 10, 30), revers, cu(1.4)]);
+  tube(1.38, 3.2, .56, .74, toile);
   const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .62 }), chaussure = new T.Mesh(fusion(pied), mat), jambe = new T.Mesh(fusion(m), mat);
   const pivot = new T.Group(); pivot.add(chaussure, jambe);
   for (const o of [chaussure, jambe]) { o.castShadow = o.receiveShadow = true; o.geometry.translate(0, 0, -1.6); }     // pivot au talon
@@ -98,55 +99,34 @@ function basket(cote) {
 
 // ---------- décor ----------
 const LONG = 26, NB_TR = 4;
-function troncon() {
+function troncon(decor) {
   const m = [], f = { p: [], c: [], col: [], rang: [], idx: [] };
-  const fenetre = (x, y, z, l, h, coul, col, rang, s) => {
-    const b = f.p.length / 3, k = new T.Color(coul);
-    f.p.push(x, y, z, x, y, z + l, x, y + h, z + l, x, y + h, z);
+  const quad = (pts, coul, col, rang) => {       // panneau lumineux : `col` = bande de fréquence, `rang` = hauteur dans la colonne
+    const b = f.p.length / 3, k = new T.Color(coul); f.p.push(...pts);
     for (let i = 0; i < 4; i++) { f.c.push(k.r, k.g, k.b); f.col.push(col); f.rang.push(rang); }
     f.idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
   };
-  for (const s of [-1, 1]) {
-    let z = 0;
-    for (let k = 0; k < 4; k++) {                // façades : chaque colonne de fenêtres est une bande d'égaliseur
-      const l = LONG / 4, h = 7 + alea() * 6, x = s * 8, mur = choix(['#4a2f9c', '#7a2f8f', '#1c6d9b', '#a13a7c', '#33439f', '#c4545c']);
-      m.push([boite(6, h, l - .25), mur, M(x + s * 3, h / 2, -z - l / 2)], [boite(6.5, .4, l), '#2f1d70', M(x + s * 3, h, -z - l / 2)]);
-      const nc = 4, nr = Math.floor((h - 3.2) / 1.05), lc = (l - 1) / nc, ton = choix(['#ffcb3d', '#ff7fa6', '#5df0ea', '#ffe9a8']), d = Math.floor(alea() * 4);
-      for (let i = 0; i < nc; i++) for (let j = 0; j < nr; j++) fenetre(x - s * .04, 3 + j * 1.05, -z - .5 - (i + 1) * lc + .14, lc - .28, .74, ton, (i + d) % 8, j / nr, s);
-      const store = choix(['#ff3a72', '#0fc7c3', '#ff7a1f', '#ffcb3d']);   // boutique
-      m.push([boite(1.3, .16, l - 1.1), store, M(x - s * .6, 2.35, -z - l / 2, 0, 0, s * .35)], [boite(.1, 1.7, l - 1.6), '#ffdf9a', M(x, .98, -z - l / 2)]);
-      if (alea() > .45) m.push([new T.CylinderGeometry(.7, .7, .3, 20), '#1f1147', M(x - s * .7, 4.2, -z - .4, Math.PI / 2, 0, 0)], [new T.CylinderGeometry(.4, .4, .36, 18), store, M(x - s * .7, 4.2, -z - .38, Math.PI / 2, 0, 0)]);
-      z += l;
-    }
-    m.push([boite(5, .22, LONG), '#e79a78', M(s * 6.1, .08, -LONG / 2)], [boite(.28, .26, LONG), '#ffe3bd', M(s * 3.62, .1, -LONG / 2)]);
-    for (const zz of [6, 19]) {                  // lampadaires et arbres
-      m.push([new T.CylinderGeometry(.07, .1, 4.6, 8), '#2f1d70', M(s * 4.05, 2.3, -zz)], [new T.SphereGeometry(.34, 14, 10), '#fff0b8', M(s * 4.05, 4.75, -zz)], [new T.CylinderGeometry(.2, .26, .3, 10), '#2f1d70', M(s * 4.05, 4.42, -zz)]);
-      m.push([new T.CylinderGeometry(.12, .16, 1.3, 8), '#6b3a55', M(s * 6.9, .8, -zz - 5)], [new T.IcosahedronGeometry(.95, 2), choix(['#1b9e8a', '#2bb673']), M(s * 6.9, 2.1, -zz - 5)]);
-    }
-  }
-  for (let i = 0; i < 5; i++) m.push([boite(.13, .02, 2.7), '#f4ecff', M(0, .015, -LONG * (i + .5) / 5)]);
-  for (const zz of [6]) {                        // portique de scène avec guirlande
-    for (const s of [-1, 1]) m.push([boite(.34, 9, .34), '#3a2387', M(s * 5.2, 4.5, -zz)]);
-    m.push([boite(10.8, .36, .36), '#3a2387', M(0, 8.9, -zz)]);
-    for (let i = 0; i < 6; i++) m.push([new T.CylinderGeometry(.2, .34, .55, 12), '#1f1147', M(-3.75 + i * 1.5, 8.45, -zz, .5)], [new T.CylinderGeometry(.3, .3, .06, 14), PISTE[i % 2], M(-3.75 + i * 1.5, 8.2, -zz + .15, .5)]);
-    for (let i = 0; i <= 14; i++) { const u = i / 14 * 2 - 1; m.push([new T.SphereGeometry(.17, 10, 8), ['#ffcb3d', '#ff7fa6', '#5df0ea'][i % 3], M(u * 5, 6.2 + u * u * 2, -zz - 12)]); }
-  }
-  const g = new T.Group(); g.add(new T.Mesh(fusion(m), new T.MeshLambertMaterial({ vertexColors: true })));
+  const eq = (x, y, z, l, h, ...r) => quad([x, y, z, x, y, z + l, x, y + h, z + l, x, y + h, z], ...r);
+  const eqZ = (x, y, z, l, h, ...r) => quad([x, y, z, x + l, y, z, x + l, y + h, z, x, y + h, z], ...r);
+  const eqSol = (x, z, l, p, ...r) => quad([x - l / 2, .03, z, x + l / 2, .03, z, x + l / 2, .03, z + p, x - l / 2, .03, z + p], ...r);
+  decor.construire({ m, M, boite, eclair, alea, choix, eq, eqZ, eqSol, PISTE });
+  for (const s of [-1, 1]) m.push([boite(3.4, .22, LONG), decor.trottoir, M(s * 5.3, .08, -LONG / 2)], [boite(.28, .26, LONG), decor.bord, M(s * 3.62, .1, -LONG / 2)]);
+  for (let i = 0; i < 5; i++) m.push([boite(.13, .02, 2.7), decor.tirets || '#f4ecff', M(0, .015, -LONG * (i + .5) / 5)]);
+  const g = new T.Group(); g.add(new T.Mesh(fusion(m), matDecor));
   const fg = new T.BufferGeometry();
   fg.setAttribute('position', new T.Float32BufferAttribute(f.p, 3)); fg.setAttribute('color', new T.Float32BufferAttribute(f.c, 3));
   fg.setAttribute('col', new T.Float32BufferAttribute(f.col, 1)); fg.setAttribute('rang', new T.Float32BufferAttribute(f.rang, 1)); fg.setIndex(f.idx);
   g.add(new T.Mesh(fg, matFenetres)); return g;
 }
-function spectateur(i) {                         // petits fans au casque audio
+function spectateur(i, coiffe) {
   const [corps, casque] = [['#ff8f5a', '#0fc7c3'], ['#8d6bff', '#ffcb3d'], ['#45c9a5', '#ff3a72'], ['#ffc94f', '#5b35b5'], ['#ff86b0', '#1f7fc4']][i];
   const prof = [[0, 0], [.4, .02], [.47, .3], [.42, .8], [.44, 1.15], [.36, 1.5], [.16, 1.68], [0, 1.7]].map(q => new T.Vector2(...q));
   const m = [[new T.LatheGeometry(prof, 18), corps]];
   for (const s of [-1, 1]) {
     m.push([new T.SphereGeometry(.12, 10, 8), '#fff', M(s * .15, 1.2, .37, 0, 0, 0, 1, 1.15, .6)], [new T.SphereGeometry(.06, 8, 6), COUL.encre, M(s * .14, 1.2, .455)]);
     m.push([new T.CapsuleGeometry(.09, .5, 4, 8), corps, M(s * .55, 1.18, .02, 0, 0, s * -.55)]);
-    m.push([new T.CylinderGeometry(.17, .17, .14, 14), casque, M(s * .45, 1.25, 0, 0, 0, Math.PI / 2)]);
   }
-  m.push([new T.TorusGeometry(.46, .055, 8, 20, Math.PI), casque, M(0, 1.27, 0)]);
+  m.push(...chapeau(coiffe, M, corps, casque));
   m.push([new T.TorusGeometry(.1, .025, 6, 12, Math.PI), COUL.encre, M(0, 1.03, .42, 0, 0, Math.PI)]);
   return fusion(m);
 }
@@ -155,33 +135,31 @@ function spectateur(i) {                         // petits fans au casque audio
 export function creer(canvas) {
   rendu = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   rendu.shadowMap.enabled = true; rendu.shadowMap.type = T.PCFSoftShadowMap;
-  scene = new T.Scene(); const brume = new T.Color('#c0508f'); scene.fog = new T.Fog(brume, 26, 92); scene.background = brume;
+  scene = new T.Scene(); scene.fog = new T.Fog('#000', 26, 92); scene.background = new T.Color();
   camera = new T.PerspectiveCamera(60, 1, .1, 200);
-  scene.add(new T.HemisphereLight('#ffe9ff', '#6a4bb0', 2.1));
+  hemi = new T.HemisphereLight(); scene.add(hemi);
   const sol = new T.DirectionalLight('#fff0d0', 2.3); sol.position.set(3.5, 9, 3); sol.target.position.set(0, 0, 0);
   sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024); Object.assign(sol.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 20 }); sol.shadow.radius = 5; sol.shadow.bias = -.002; sol.shadow.normalBias = .03;
-  scene.add(sol, sol.target);
-  // ciel du soir et grande lune
-  const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0, '#2b1a63'); g.addColorStop(.45, '#5a2a8c'); g.addColorStop(.8, '#c0508f'); g.addColorStop(1, '#ff9a6b'); x.fillStyle = g; x.fillRect(0, 0, 4, 256);
-  const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
-  const ciel = new T.Mesh(new T.PlaneGeometry(260, 70), new T.MeshBasicMaterial({ map: tex, fog: false })); ciel.position.set(0, 32, -98); scene.add(ciel);
-  const lune = new T.Mesh(new T.CircleGeometry(9, 48), new T.MeshBasicMaterial({ color: '#ffd98a', fog: false })); lune.position.set(0, 10, -96); scene.add(lune);
-  const route = new T.Mesh(new T.PlaneGeometry(7.2, 130), new T.MeshLambertMaterial({ color: '#5746a8' })); route.rotation.x = -Math.PI / 2; route.position.z = -55; route.receiveShadow = true; scene.add(route);
+  scene.add(sol, sol.target); soleil = sol;
+  ciel = new T.Mesh(new T.PlaneGeometry(260, 70), new T.MeshBasicMaterial({ fog: false })); ciel.position.set(0, 32, -98); scene.add(ciel);
+  route = new T.Mesh(new T.PlaneGeometry(7.2, 130), new T.MeshLambertMaterial()); route.rotation.x = -Math.PI / 2; route.position.z = -55; route.receiveShadow = true; scene.add(route);
+  terre = new T.Mesh(new T.PlaneGeometry(260, 130), new T.MeshLambertMaterial()); terre.rotation.x = -Math.PI / 2; terre.position.set(0, -.06, -55); scene.add(terre);
+  matDecor = new T.MeshLambertMaterial({ vertexColors: true });
+  const pg = new T.BufferGeometry(), pp = new Float32Array(130 * 3); for (let i = 0; i < 130; i++) { pp[i * 3] = (Math.random() - .5) * 44; pp[i * 3 + 1] = Math.random() * 18; pp[i * 3 + 2] = -Math.random() * 60; }
+  pg.setAttribute('position', new T.BufferAttribute(pp, 3)); points = new T.Points(pg, new T.PointsMaterial({ size: .17, transparent: true, opacity: .9, fog: false })); points.frustumCulled = false; scene.add(points);
 
   matFenetres = new T.ShaderMaterial({
-    side: T.DoubleSide, uniforms: { niv: { value: new Float32Array(8) }, brume: { value: brume } },
+    side: T.DoubleSide, uniforms: { niv: { value: new Float32Array(8) }, brume: { value: new T.Color() }, loin: { value: new T.Vector2() } },
     vertexShader: 'attribute vec3 color;attribute float col;attribute float rang;uniform float niv[8];varying vec3 vC;varying float vP;void main(){int k=int(col+.5);float n=0.;for(int i=0;i<8;i++){if(i==k)n=niv[i];}float a=smoothstep(rang-.02,rang+.1,n);vC=mix(color*.16+vec3(.03,.015,.08),color,a);vec4 p=modelViewMatrix*vec4(position,1.);vP=-p.z;gl_Position=projectionMatrix*p;}',
-    fragmentShader: 'uniform vec3 brume;varying vec3 vC;varying float vP;void main(){gl_FragColor=vec4(mix(vC,brume,smoothstep(26.,92.,vP)),1.);\n#include <colorspace_fragment>\n}' });
-  for (let i = 0; i < NB_TR; i++) { const t = troncon(); troncons.push(t); scene.add(t); }
+    fragmentShader: 'uniform vec3 brume;uniform vec2 loin;varying vec3 vC;varying float vP;void main(){gl_FragColor=vec4(mix(vC,brume,clamp((vP-loin.x)/(loin.y-loin.x),0.,1.)),1.);\n#include <colorspace_fragment>\n}' });
 
   const matP = new T.MeshLambertMaterial({ vertexColors: true });
   for (let v = 0; v < 5; v++) {
-    const im = new T.InstancedMesh(spectateur(v), matP, 13); im.frustumCulled = false; scene.add(im);
+    const im = new T.InstancedMesh(new T.BufferGeometry(), matP, 13); im.frustumCulled = false; scene.add(im);
     public_.push({ im, l: Array.from({ length: 13 }, (_, i) => { const s = (i + v) % 2 ? 1 : -1; return { x: s * (4.55 + alea() * 1.7), z: (i + alea() * .8) * LONG * NB_TR / 13, s, ph: alea(), t: .85 + alea() * .4 }; }) });
   }
   for (const i of [0, 1]) {
-    const p = basket(i); pieds.push(p); scene.add(p.pivot);
+    const p = basket(i, ['#fff', '#fff']); pieds.push(p); scene.add(p.pivot);
     const mat = new T.MeshStandardMaterial({ color: PISTE[i], roughness: .45, emissive: PISTE[i], emissiveIntensity: .25 });
     const a = new T.Mesh(new T.TorusGeometry(.93, .085, 14, 60), mat); a.rotation.x = Math.PI / 2; a.position.set(X[i], .1, 0); a.castShadow = true; scene.add(a); anneaux.push(a);
     for (const d of [-.72, .72]) { const l = new T.Mesh(boite(.045, .02, 100), new T.MeshBasicMaterial({ color: PISTE[i] })); l.position.set(X[i] + d, .02, -46); scene.add(l); }
@@ -196,7 +174,28 @@ export function creer(canvas) {
   for (let i = 0; i < 6; i++) { const o = new T.Mesh(new T.RingGeometry(.86, 1, 48), new T.MeshBasicMaterial({ transparent: true, depthWrite: false })); o.rotation.x = -Math.PI / 2; o.visible = false; o.vie = 0; scene.add(o); ondes.push(o); }
   confettis = new T.InstancedMesh(boite(.1, .1, .02), new T.MeshBasicMaterial(), NB); confettis.frustumCulled = false; scene.add(confettis);
   for (let i = 0; i < NB; i++) { particules.push({ vie: 0 }); confettis.setMatrixAt(i, cacher); confettis.setColorAt(i, new T.Color('#fff')); }
-  redimensionner();
+  redimensionner(); changerDecor('courant-alternatif');
+}
+export function changerDecor(id) {               // remplace la rue, le ciel, la lumière, le public et le pantalon
+  const d = DECORS[id] || DECORS['courant-alternatif']; if (d === decorActuel) return; decorActuel = d; graine = 11;
+  for (const g of troncons) { scene.remove(g); g.children.forEach(o => o.geometry.dispose()); }
+  troncons = Array.from({ length: NB_TR }, () => { const g = troncon(d); scene.add(g); return g; });
+  const loin = d.loin || [26, 92], u = matFenetres.uniforms; scene.fog.color.set(d.brume); scene.background.set(d.brume); [scene.fog.near, scene.fog.far] = loin; u.brume.value.set(d.brume); u.loin.value.set(...loin);
+  const [h1, h2, hi, s1, si] = d.lumiere || ['#ffe9ff', '#6a4bb0', 2.1, '#fff0d0', 2.3]; hemi.color.set(h1); hemi.groundColor.set(h2); hemi.intensity = hi; soleil.color.set(s1); soleil.intensity = si;
+  const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256);
+  d.ciel.forEach((k, i) => g.addColorStop([.1, .5, .8, .98][i], k)); x.fillStyle = g; x.fillRect(0, 0, 4, 256);
+  ciel.material.map?.dispose(); const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; ciel.material.map = tex; ciel.material.needsUpdate = true;
+  route.material.color.set(d.route); terre.visible = !!d.terre; if (d.terre) terre.material.color.set(d.terre);
+  if (astre) { scene.remove(astre); astre.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
+  astre = new T.Group(); const a = d.astre, mb = k => new T.MeshBasicMaterial({ color: k, fog: false });
+  if (a.facettes) astre.add(new T.Mesh(new T.SphereGeometry(a.r, 22, 14), new T.MeshStandardMaterial({ color: a.c, flatShading: true, roughness: .25, metalness: .35, emissive: '#b04ad0', emissiveIntensity: .35, fog: false })), new T.Mesh(new T.CylinderGeometry(.12, .12, 30), mb('#e9ecff')));
+  else if (a.pixels) for (const [l, h] of [[2, 1.2], [1.6, 1.6], [1.2, 2]]) astre.add(new T.Mesh(new T.PlaneGeometry(a.r * l, a.r * h), mb(a.c)));
+  else astre.add(new T.Mesh(new T.CircleGeometry(a.r, 48), mb(a.c)));
+  if (a.anneau) { const o = new T.Mesh(new T.TorusGeometry(a.r * 1.55, .5, 4, 60), mb(a.anneau)); o.rotation.set(1.3, .25, 0); astre.add(o); }
+  astre.position.set(0, a.y, -90); scene.add(astre);
+  points.visible = !!d.ambiance; if (d.ambiance) { points.material.color.set(d.ambiance[0]); vPoints = d.ambiance[1]; points.material.size = d.ambiance[2] ? .13 : .17; }
+  public_.forEach(({ im }, v) => { im.geometry.dispose(); im.geometry = spectateur(v, d.chapeau); });
+  pieds.forEach((p, i) => { const n = basket(i, d.jambe); p.jambe.geometry.dispose(); p.jambe.geometry = n.jambe.geometry; n.chaussure.geometry.dispose(); });
 }
 let ratio = 2; export function qualite(r) { ratio = r; redimensionner(); }
 export function redimensionner() {
@@ -236,6 +235,8 @@ export function image(dt, notes, t, tb, niv, roule) {
       tmp.scale.set(s.t, s.t * (1 + saut * .15), s.t); tmp.updateMatrix(); im.setMatrixAt(i, tmp.matrix);
     }); im.instanceMatrix.needsUpdate = true;
   }
+  if (points.visible) { const q = points.geometry.attributes.position; for (let i = 0; i < q.count; i++) { let y = q.getY(i) + dt * vPoints * (.6 + (i % 5) * .2), z = q.getZ(i) + dt * roule * (vPoints < .1 ? 1 : VITESSE * .5); if (y > 18) y = 0; if (z > 2) z = -60; q.setY(i, y); q.setZ(i, z); } q.needsUpdate = true; }
+  if (decorActuel.astre.facettes) astre.rotation.y += dt * .5;
   // baskets : pointe levée au repos, claquée au sol quand on tape
   pieds.forEach((p, i) => {
     if (menu) { const temps = Math.floor(tb) % 2 === i; p.cible = temps && b < .35 ? 1 : 0; if (temps && b < .1 && p.appui < .3) p.impact = 1; }

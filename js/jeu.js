@@ -26,7 +26,7 @@ const chargement = (async () => {
   const r = await fetch('musiques/liste.json'); if (!r.ok) throw new Error('liste'); catalogue = await r.json();
   prendre(Math.max(0, catalogue.findIndex(m => m.id === memoire.lire('morceau', ''))));
 })(); chargement.catch(() => {});
-function prendre(i) { morceau = catalogue[i]; charge = telecharger(morceau); charge.catch(() => {}); majMenu(); }
+function prendre(i) { morceau = catalogue[i]; charge = telecharger(morceau); charge.catch(() => {}); Monde.changerDecor(morceau.id); majMenu(); }
 function choisir(d) { if (!morceau || $('#btn-jouer').disabled) return; prendre((catalogue.indexOf(morceau) + d + catalogue.length) % catalogue.length); memoire.ecrire('morceau', morceau.id); }
 
 function majMenu() {
@@ -188,4 +188,10 @@ function tour(ms) {
 const dodo = new Float32Array(8);
 function attente(ms) { for (let i = 0; i < 8; i++) dodo[i] = .45 + .35 * Math.sin(ms / 480 + i * 1.1) * Math.cos(ms / 900 + i); return dodo; }
 requestAnimationFrame(tour);
-if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(async () => {
+  await chargement; if (navigator.connection?.saveData) return;
+  for (const m of catalogue) for (const f of ['partition.json', 'audio.mp3']) {     // hors ligne : on garde tous les morceaux, un par un, hors des parties
+    while (ecran === 'jeu') await new Promise(r => setTimeout(r, 3000));
+    if (!await caches.match(`musiques/${m.id}/${f}`)) await fetch(`musiques/${m.id}/${f}`).then(r => r.arrayBuffer()).catch(() => {});
+  }
+}).catch(() => {});
