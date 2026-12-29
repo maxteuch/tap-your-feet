@@ -22,16 +22,19 @@
 <div id="hud" aria-hidden="true">
   <div id="progression"><i></i></div>
   <div id="score"><b>0</b><span id="multi"></span></div>
+  <div id="vies" hidden></div>
   <div id="etiquette">Pilote auto</div>
   <div id="combo"><small>Combo</small><b>0</b></div>
   <div id="banniere"><span></span></div>
   <div id="tenue"><i></i></div>
   <div id="jugement"></div>
+  <div id="consigne" aria-live="polite"></div>
   <div id="compte"></div>
 </div>
 <button id="btn-pause" class="rond" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
 
 <main id="menu" class="ecran">
+  <div class="barre"><button id="niv-carte" aria-label="Voir mon profil"><b id="niv">1</b><span><i id="niv-titre">Débutant</i><span id="niv-jauge" class="jauge"><i></i></span></span></button><span class="solde"></span></div>
   <button id="btn-reglages" class="rond" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 6h9v3H4zM17 6h3v3h-3zM13 4h4v7h-4zM4 15h3v3H4zM11 15h9v3h-9zM7 13h4v7H7z"/></svg></button>
   <h1><span>Tap</span> <span>Your</span> <span>Feet</span></h1>
   <section class="panneau">
@@ -47,7 +50,7 @@
     </div>
     <label class="ligne inter"><span>Pilote automatique</span><input type="checkbox" role="switch" id="opt-pilote"></label>
     <button id="btn-jouer" class="gros">Jouer</button>
-    <p id="astuce">Tape à gauche et à droite de l’écran avec tes pouces.</p>
+    <p id="astuce" hidden>Le jeu joue tout seul. Rien ne sera enregistré.</p>
   </section>
 </main>
 
@@ -56,6 +59,38 @@
   <nav id="filtres" aria-label="Filtrer par style"></nav>
   <div id="grille"></div>
 </div>
+
+<div id="tournee" class="ecran page">
+  <header><h2>Tournée</h2><span class="solde"></span></header>
+  <div id="p-tournee" class="corps"></div>
+</div>
+
+<div id="defis" class="ecran page">
+  <header><h2>Défis</h2><span class="solde"></span></header>
+  <div id="p-defis" class="corps"></div>
+</div>
+
+<div id="profil" class="ecran page">
+  <header><h2>Profil</h2><span class="solde"></span></header>
+  <div id="p-profil" class="corps"></div>
+</div>
+
+<div id="boutique" class="ecran">
+  <header><h2>Boutique</h2><span class="solde"></span></header>
+  <section class="comptoir">
+    <div class="fiche"><div><strong id="b-nom"></strong><small id="b-etat"></small></div><button id="acheter"></button></div>
+    <nav id="rayons" aria-label="Rayons"></nav>
+    <div id="etal"></div>
+  </section>
+</div>
+
+<nav id="onglets" aria-label="Navigation">
+  <button data-page="menu"><svg viewBox="0 0 24 24"><path d="M7 3.500v17L21 12z"/></svg>Jouer</button>
+  <button data-page="tournee"><svg viewBox="0 0 24 24"><path d="m12 1.800 3.100 6.600 7.200.900-5.300 5 1.400 7.100L12 17.900l-6.400 3.500L7 14.300l-5.300-5 7.200-.900z"/></svg>Tournée</button>
+  <button data-page="defis"><svg viewBox="0 0 24 24"><path d="M13.800 1.500 4.500 13.600h6l-1.800 8.900 9.800-12.600h-6.200z"/></svg>Défis</button>
+  <button data-page="boutique"><svg viewBox="0 0 24 24"><path d="M7 8V7a5 5 0 0 1 10 0v1h3.500l1 13.500h-19L3.500 8zm2.500 0h5V7a2.500 2.500 0 0 0-5 0z"/></svg>Boutique</button>
+  <button data-page="profil"><svg viewBox="0 0 24 24"><path d="M12 2a5.200 5.200 0 1 1 0 10.400A5.200 5.200 0 0 1 12 2zM2.500 22c0-5 4-8 9.500-8s9.500 3 9.500 8z"/></svg>Profil</button>
+</nav>
 
 <div id="pause" class="ecran voile">
   <section class="panneau">
@@ -68,13 +103,15 @@
 
 <div id="resultat" class="ecran voile">
   <section class="panneau">
-    <div id="rang"></div>
+    <div class="haut"><div id="rang"></div><div id="r-etoiles"></div></div>
     <h2 id="r-titre"></h2>
+    <p id="r-morceau" class="aide"></p>
     <p id="r-score"></p>
     <p id="r-note" class="aide" hidden>Partie jouée par le jeu : score non enregistré.</p>
     <dl id="r-detail"></dl>
-    <button id="btn-rejouer" class="gros">Rejouer</button>
-    <button id="btn-menu" class="second">Menu</button>
+    <div id="r-gains"><div><b id="r-eclairs"></b><small id="r-xp"></small></div><button id="btn-doubler"></button></div>
+    <button id="btn-menu" class="gros">Continuer</button>
+    <div class="duo"><button id="btn-rejouer" class="second">Rejouer</button><button id="btn-partager" class="second">Partager</button></div>
   </section>
 </div>
 
@@ -82,12 +119,18 @@
   <section class="panneau">
     <h2>Réglages</h2>
     <label class="ligne"><span>Bruit des pas</span><input type="checkbox" role="switch" id="opt-sons"></label>
+    <div class="ligne"><span>Vitesse des notes</span><span id="defile" class="mini" role="radiogroup" aria-label="Vitesse des notes"><button role="radio" data-v="0.8">Lente</button><button role="radio" data-v="1">Normale</button><button role="radio" data-v="1.35">Rapide</button></span></div>
     <div class="ligne"><span>Décalage du son</span>
       <span class="pas"><button id="dec-moins" aria-label="Moins 5 millisecondes">−</button><output id="dec">0 ms</output><button id="dec-plus" aria-label="Plus 5 millisecondes">+</button></span></div>
     <p class="aide">Avec des écouteurs Bluetooth, le son arrive en retard. Lance le réglage automatique et tape en rythme.</p>
     <button id="btn-calibrer" class="second">Régler automatiquement</button>
+    <button id="btn-lecon" class="second">Revoir la leçon</button>
     <button id="btn-tout" class="second">Télécharger tous les morceaux</button>
     <p id="aide-tout" class="aide">Pour jouer sans connexion. Environ 95 Mo, de préférence en Wi-Fi.</p>
+    <h3>Ma progression</h3>
+    <p class="aide">Elle est enregistrée sur cet appareil seulement. Garde une copie pour ne pas la perdre.</p>
+    <div class="duo"><button id="btn-exporter" class="second">Sauvegarder</button><label class="second bouton">Restaurer<input type="file" id="fichier" accept="application/json,.json"></label></div>
+    <button id="btn-effacer" class="lien">Tout effacer</button>
     <p id="installer" class="aide" hidden>Pour installer le jeu : Partager, puis « Sur l’écran d’accueil ».</p>
     <button id="btn-fermer" class="gros">Fermer</button>
   </section>
@@ -101,6 +144,13 @@
     <button id="cal-annuler" class="second">Annuler</button>
   </section>
 </div>
+<div id="bienvenue" class="ecran voile" hidden>
+  <section class="panneau"><h2>Bienvenue !</h2><p class="aide">Tape en rythme avec tes deux pouces et fais danser tes baskets. Une leçon de 30 secondes suffit pour tout comprendre.</p>
+    <button id="bv-lecon" class="gros">Commencer la leçon</button><button id="bv-passer" class="second">Je connais déjà</button></section>
+</div>
+<div id="annonce" class="ecran voile" hidden></div>
+<div id="chargement" aria-hidden="true"><b>Chargement…</b></div>
+<div id="toasts" role="status"></div>
 <noscript>Ce jeu a besoin de JavaScript.</noscript>
 <script type="module" src="js/jeu.js"></script>
 </body>

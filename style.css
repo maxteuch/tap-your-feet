@@ -113,3 +113,113 @@ h2{font-size:27px;line-height:1.1}
 #cal-zone:active{transform:scale(.95)}
 @media (max-height:640px){h1{font-size:13vh;margin-top:0}#rang{font-size:72px}}
 @media (min-aspect-ratio:3/4){#menu{align-items:center}h1{align-self:center}#banniere{top:calc(var(--haut) + 96px)}}
+
+/* ==== jeu complet : barre d'état, onglets, pages, boutique ==== */
+[hidden]{display:none!important}
+button:disabled{cursor:default}
+h3{font:400 23px/1.15 Lilita,sans-serif}
+#menu{padding:calc(var(--haut) + 14px) 14px calc(var(--bas) + 78px)}
+h1{font-size:min(20vw,92px,11.5vh);margin-top:14px;margin-bottom:auto}
+.barre{display:flex;align-items:center;gap:8px;min-height:48px;padding-right:56px}
+#menu .rond{top:calc(var(--haut) + 14px)}
+#niv-carte{display:flex;align-items:center;gap:9px;background:#1f1147cc;border-radius:24px;padding:4px 14px 4px 4px;min-height:48px;text-align:left}
+#niv-carte b,.carte-joueur>b{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--soleil);color:var(--encre);font:400 21px/1 Lilita,sans-serif;flex:none}
+#niv-carte i{font-style:normal;font-weight:700;font-size:14px;display:block}
+.jauge{display:block;height:9px;border-radius:6px;background:#1f1147;overflow:hidden}
+.jauge i{display:block!important;height:100%;background:var(--turquoise);border-radius:6px;transform-origin:left}
+#niv-jauge{width:74px;height:7px;background:#5a4699}
+.solde,.prix{display:inline-flex;align-items:center;gap:4px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.solde{background:#1f1147cc;border-radius:24px;min-height:44px;padding:0 15px 0 10px;font-size:18px}
+.solde svg{width:22px}.prix svg{width:16px}
+#onglets{position:absolute;left:0;right:0;bottom:0;z-index:5;display:none;background:var(--encre);padding:6px 6px calc(max(env(safe-area-inset-bottom),6px));justify-content:space-around}
+:is([data-ecran=menu],[data-ecran=tournee],[data-ecran=defis],[data-ecran=boutique],[data-ecran=profil]) #onglets{display:flex}
+#onglets button{flex:1;max-width:110px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12.5px;font-weight:700;color:#a594d8;border-radius:16px;position:relative}
+#onglets svg{width:25px;height:25px;fill:currentColor}
+#onglets [aria-current=page]{color:var(--soleil);background:#3a2580}
+#onglets .alerte::after{content:"";position:absolute;top:6px;left:calc(50% + 10px);width:11px;height:11px;border-radius:50%;background:var(--rose);border:2px solid var(--encre)}
+
+.page{flex-direction:column;background:var(--nuit);padding-bottom:calc(max(env(safe-area-inset-bottom),6px) + 60px)}
+[data-ecran=tournee] #tournee,[data-ecran=defis] #defis,[data-ecran=profil] #profil,[data-ecran=boutique] #boutique{display:flex}
+.page header,#boutique header{display:flex;align-items:center;justify-content:space-between;padding:calc(var(--haut) + 8px) 16px 10px 18px;flex:none}
+.page h2,#boutique h2{font-size:34px}
+.page .solde{background:var(--encre)}
+.corps{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;padding:4px 16px 28px;display:flex;flex-direction:column;gap:14px}
+.corps>*{flex:none;width:100%;max-width:560px;margin-inline:auto}
+.corps h3{margin-top:10px}
+.intro{font-size:17px}.aide{text-align:center}.gauche{text-align:left}
+.aide a{color:inherit}
+.choix-niveau,.mini{display:flex;gap:4px;background:#3a2580;border-radius:16px;padding:4px}
+.choix-niveau button,.mini button{flex:1;min-height:44px;border-radius:12px;font-weight:700;color:#d9cdf8}
+.mini button{padding:0 10px;font-size:14px}
+:is(.choix-niveau,.mini) [aria-checked=true]{background:var(--craie);color:var(--encre)}
+.etoiles{display:inline-flex;gap:1px}.etoiles svg{width:20px;height:20px}
+.compte{display:inline-flex;align-items:center;gap:5px;font:700 16px/1 Figtree,sans-serif;color:#cbbdf2;font-variant-numeric:tabular-nums}.compte svg{width:19px}
+.etape{background:var(--encre);border-radius:24px;padding:16px 12px 12px;display:flex;flex-direction:column;gap:10px}
+.etape header{padding:0 6px;display:flex;justify-content:space-between;align-items:center}
+.etape h3{margin:0}.etape.ferme{background:none;border:2px solid #4a3591;padding-bottom:16px}.etape.ferme h3{color:#a594d8}.etape.ferme .aide{padding:0 6px}
+.etape ul,.missions,.trophees{list-style:none;padding:0;display:flex;flex-direction:column;gap:6px}
+.etape li button{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;text-align:left;border-radius:14px;padding:4px 8px 4px 4px}
+.etape li button:active{background:#3a2580}
+.etape li img{width:72px;height:54px;object-fit:cover;border-radius:10px;flex:none;background:#3a2580}
+.etape li span:not(.etoiles){flex:1;min-width:0}
+.etape strong,.missions strong,.trophees strong,.offre strong{display:block;font-weight:700;font-size:16px;line-height:1.25}
+.corps small,.offre small{display:block;color:#cbbdf2;font-size:14px;line-height:1.35}
+.coffre{min-height:48px;border-radius:14px;background:var(--turquoise);font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px}
+.coffre:disabled{background:#33216f;color:#cbbdf2}
+.defi{position:relative;border-radius:24px;overflow:hidden;background:var(--encre)}
+.defi img{display:block;width:100%;height:min(46vw,230px);object-fit:cover}
+.defi div{padding:12px 16px 14px}
+.defi h3{margin:0;color:var(--soleil);font-size:19px}.defi .titre{font:400 29px/1.1 Lilita,sans-serif;margin:3px 0}
+.regles{display:flex;flex-direction:column;gap:8px}.regles div{display:flex;gap:12px}.regles dt{width:70px;flex:none;color:#cbbdf2}.regles dd{margin:0}
+.corps .gros{margin-top:2px}
+.semaine{display:flex;justify-content:space-between}
+.semaine span{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:13px;color:#cbbdf2}
+.semaine i{width:38px;height:38px;border-radius:50%;background:var(--encre);display:grid;place-items:center}.semaine svg{width:21px}
+.semaine .ok i{background:var(--soleil)}.semaine .auj i{box-shadow:0 0 0 3px var(--nuit),0 0 0 5px var(--craie)}
+.missions li,.offre,.trophees li{display:flex;align-items:center;gap:14px;background:var(--encre);border-radius:18px;padding:13px 14px}
+.missions li>div,.offre>div,.trophees li>div{flex:1;min-width:0}
+.missions .jauge,.trophees .jauge{margin:7px 0 4px;background:#3a2580}
+.missions button,.offre button{min-width:86px;min-height:46px;padding:0 12px;border-radius:14px;background:var(--rose);font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.missions button:disabled,.offre button:disabled{background:#33216f;color:#cbbdf2}
+.carte-joueur{display:flex;align-items:center;gap:16px;background:var(--encre);border-radius:24px;padding:16px}
+.carte-joueur>b{width:72px;height:72px;font-size:38px}.carte-joueur>div{flex:1}.carte-joueur h3{margin:0 0 8px}.carte-joueur .jauge{background:#3a2580;margin-bottom:5px}
+.chiffres{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px}.chiffres div{display:flex;flex-direction:column-reverse}.chiffres dt{font-size:13px;line-height:1.25;color:#cbbdf2}.chiffres dd{margin:0;font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
+#p-profil h3 .compte{margin-left:6px}
+.medaille{width:44px;height:44px;border-radius:50%;background:#3a2580;color:#6d57b0;display:grid;place-items:center;flex:none}.medaille svg{width:25px}.ok .medaille{background:var(--soleil);color:var(--encre)}
+
+#boutique{flex-direction:column;justify-content:space-between;padding-bottom:calc(max(env(safe-area-inset-bottom),6px) + 60px)}
+#boutique h2{-webkit-text-stroke:8px var(--encre);paint-order:stroke fill}
+.comptoir{background:var(--nuit);border-radius:26px 26px 0 0;padding:14px 0 0;height:52vh;display:flex;flex-direction:column;gap:10px}
+.fiche{display:flex;align-items:center;gap:12px;padding:0 16px;min-height:52px}.fiche>div{flex:1;min-width:0}
+.fiche strong{display:block;font:400 24px/1.1 Lilita,sans-serif}.fiche small{display:block;color:#cbbdf2;font-size:14px;line-height:1.3}
+#acheter{min-height:50px;padding:0 18px;border-radius:16px;background:var(--rose);font-weight:800;font-size:17px;display:flex;align-items:center;gap:7px;flex:none}#acheter:disabled{background:#3a2580;color:#cbbdf2}
+#rayons{display:flex;gap:6px;padding:0 16px}#rayons button{flex:1;min-height:44px;border-radius:14px;background:#3a2580;font-weight:700;font-size:15px;color:#d9cdf8}#rayons [aria-pressed=true]{background:var(--craie);color:var(--encre)}
+#etal{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;display:grid;grid-template-columns:repeat(3,1fr);gap:12px 10px;padding:4px 16px 20px;align-content:start}
+#etal.bonus{display:flex;flex-direction:column;gap:10px}
+.objet{text-align:left;border-radius:16px;min-width:0}.objet img,.objet .dessin{display:grid;place-items:center;width:100%;height:auto;aspect-ratio:4/3;border-radius:16px;background:#3a2580;object-fit:cover}
+.objet .dessin svg{width:46%}.objet.vu :is(img,.dessin){box-shadow:0 0 0 3px var(--nuit),0 0 0 6px var(--soleil)}
+.objet strong{display:block;font-weight:700;font-size:14.5px;line-height:1.2;margin:8px 2px 1px}.objet small{display:block;margin:0 2px;font-size:14px;color:#cbbdf2}
+
+.haut{display:flex;align-items:center;justify-content:center;gap:16px}#rang{font-size:88px}#r-etoiles .etoiles svg{width:36px;height:36px}
+#resultat .panneau{gap:9px}#r-score{font-size:42px}
+#r-gains{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#3a2580;border-radius:18px;padding:10px 12px;text-align:left}
+#r-gains b{display:flex;align-items:center;gap:4px;font-size:22px;font-weight:800}#r-gains b svg{width:23px}#r-gains small{color:#cbbdf2;font-size:13.5px}
+#btn-doubler{min-height:44px;padding:0 13px;border-radius:13px;background:var(--turquoise);font-weight:800;font-size:15px}#btn-doubler:disabled{background:#5a4699}
+.duo{display:flex;gap:8px}.duo>*{flex:1}.bouton{display:grid;place-items:center;cursor:pointer}.bouton input{position:absolute;opacity:0;width:1px;height:1px}
+.lien{min-height:44px;color:#cbbdf2;text-decoration:underline;text-underline-offset:3px}
+#reglages .panneau{touch-action:pan-y;justify-content:flex-start}#reglages h3{margin-top:8px}
+#vies{top:calc(var(--haut) + 70px);left:18px;font-size:16px;-webkit-text-stroke:5px var(--encre);paint-order:stroke fill}
+#consigne{left:20px;right:20px;top:calc(var(--haut) + 108px);text-align:center;font-size:27px;line-height:1.15;-webkit-text-stroke:8px var(--encre);paint-order:stroke fill;text-wrap:balance}
+.lecon :is(#score,#combo){display:none}.lecon #banniere{top:calc(var(--haut) + 190px)}.lecon #jugement{top:calc(var(--haut) + 260px)}
+#bienvenue,#annonce{display:flex;z-index:8}
+.mention{font-size:13px;color:#cbbdf2}#annonce img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:16px}#an-fermer:disabled{background:#5a4699;box-shadow:none;font-size:22px}#an-fermer{font-size:24px}
+#chargement{position:absolute;inset:0;z-index:9;display:none;place-items:center;background:#1f1147c0;font:400 30px Lilita,sans-serif}.charge #chargement{display:grid}
+#toasts{position:absolute;top:calc(var(--haut) + 6px);left:12px;right:12px;z-index:10;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+.toast{display:flex;align-items:center;gap:11px;background:var(--craie);color:var(--encre);border-radius:18px;padding:10px 18px 11px 13px;max-width:400px;animation:entre .25s cubic-bezier(.3,1.4,.6,1)}
+.toast svg{width:30px;flex:none;stroke:var(--encre);stroke-width:1.6;overflow:visible}.toast b{display:block;font:400 19px/1.15 Lilita,sans-serif}.toast i{display:block;font-style:normal;font-size:14px;line-height:1.3}
+.toast.part{opacity:0;transition:opacity .25s}@keyframes entre{from{transform:translateY(-24px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}}
+@media (max-height:700px){.panneau{gap:9px;padding:14px}#menu .gros{min-height:56px}#rang{font-size:64px}#r-etoiles .etoiles svg{width:29px;height:29px}#resultat .panneau{padding:14px 16px;gap:7px}#r-score{font-size:34px}#r-detail{gap:5px 6px;margin:2px 0}#r-detail dd{font-size:18px}}
+#btn-fermer{position:sticky;bottom:0;flex:none;margin-top:4px}
+#reglages .panneau>*{flex:none}
+#reglages .panneau{padding-bottom:16px}

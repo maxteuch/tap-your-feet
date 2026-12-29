@@ -2,9 +2,11 @@
 import * as T from '../vendor/three.module.min.js';
 import { DECORS as D1, chapeau } from './decors.js';
 import { DECORS2, chapeau2 } from './decors2.js';
+import { BASKETS, DESSINS } from './objets.js';
 const DECORS = { ...D1, ...DECORS2 };
 
-export const VITESSE = 15;                       // unités par seconde : la route avance au rythme des notes
+let VITESSE = 15, fantome = false;                // unités par seconde : la route avance au rythme des notes
+export function regler({ vitesse = 1, invisibles = false }) { VITESSE = 15 * vitesse; fantome = invisibles; }
 const COUL = { rose: '#ff3a72', turquoise: '#0fc7c3', soleil: '#ffcb3d', craie: '#fff6e3', encre: '#1f1147' };
 const PISTE = [COUL.rose, COUL.turquoise], X = [-1.12, 1.12];
 let rendu, scene, camera, pieds = [], anneaux = [], ondes = [], troncons = [], public_ = [], matFenetres, matDecor, hemi, soleil, route, terre, ciel, astre, points, vPoints = 0, decorActuel = null;
@@ -34,6 +36,11 @@ function eclair(taille, ep) {
   const s = new T.Shape([[.12, .62], [-.36, -.06], [-.05, -.06], [-.14, -.62], [.36, .1], [.06, .1]].map(([x, y]) => new T.Vector2(x * taille, y * taille)));
   return new T.ExtrudeGeometry(s, { depth: ep, bevelEnabled: true, bevelSize: .05 * taille, bevelThickness: ep * .4, bevelSegments: 2 });
 }
+function embleme(nom, taille, ep) {              // silhouette SVG de la boutique → relief 3D
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', DESSINS[nom]); const l = p.getTotalLength(), pts = [], n = 84;
+  for (let i = 0; i < n; i++) { const q = p.getPointAtLength(l * i / n); pts.push(new T.Vector2((q.x - 12) / 21 * taille, (12 - q.y) / 21 * taille)); }
+  return new T.ExtrudeGeometry(new T.Shape(pts), { depth: ep, bevelEnabled: true, bevelSize: .03 * taille, bevelThickness: ep * .4, bevelSegments: 1 });
+}
 const lisse = (pts, k) => {                      // interpolation douce d'un profil [[z, v1, v2…]…]
   let i = 0; while (i < pts.length - 2 && k > pts[i + 1][0]) i++;
   const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(pts.length - 1, i + 2)], u = (k - b[0]) / (c[0] - b[0]);
@@ -59,8 +66,9 @@ function coque(profil, z0, z1, { larg = 1, haut = 0, bas = 0, exp = 2.3, nz = 26
 }
 
 // ---------- basket montante, jambe ----------
-function basket(cote, [toile, revers]) {
-  const s = cote ? -1 : 1, base = PISTE[cote], sombre = cote ? '#078f95' : '#cf1f58';
+let tenue = { basket: BASKETS[0], note: { id: 'eclair' }, effet: { forme: null, couleurs: null } };
+function basket(cote, [toile, revers], k = tenue.basket) {
+  const s = cote ? -1 : 1, [base, sombre] = cote ? k.d : k.g;
   //          z     demi-larg  haut   dévers
   const pr = [[-1.0, .04, .2, .05], [-.93, .3, .36, .05], [-.7, .47, .47, .04], [-.35, .55, .56, .02], [.1, .53, .7, 0], [.55, .47, .92, 0], [.95, .44, 1.16, 0], [1.3, .43, 1.22, 0], [1.6, .36, 1.0, 0], [1.76, .1, .6, 0]]
     .map(([z, w, h, d]) => [z, w, h, d * s]);
@@ -69,19 +77,19 @@ function basket(cote, [toile, revers]) {
   const forme = k => { const s2 = new T.Shape(); const pts = [...contour.map(([x, z]) => [x * k, -z]), ...contour.map(([x, z], i) => { const [, w, , d] = lisse(pr, z); return [(d - w) * k, -z]; }).reverse()]; s2.setFromPoints(pts.map(q => new T.Vector2(...q))); return s2; };
   const semelle = (ep, b) => { const g = new T.ExtrudeGeometry(forme(1), { depth: ep, bevelEnabled: true, bevelSize: b, bevelThickness: .035, bevelSegments: 3 }); g.rotateX(-Math.PI / 2); return g; };
   const m = [
-    [semelle(.1, .1), sombre, M(0, .035, 0)], [semelle(.15, .13), COUL.craie, M(0, .16, 0)],
+    [semelle(.1, .1), sombre, M(0, .035, 0)], [semelle(.15, .13), k.semelle, M(0, .16, 0)],
     [coque(pr, -.995, 1.755, { bas: .3 }), base],
-    [coque(pr, -1.0, -.42, { bas: .3, larg: 1.05, haut: .035, nz: 14 }), COUL.craie],
+    [coque(pr, -1.0, -.42, { bas: .3, larg: 1.05, haut: .035, nz: 14 }), k.bout],
     [coque(pr, 1.15, 1.76, { bas: .3, larg: 1.05, haut: -.12, nz: 14 }), sombre],
-    [coque(pr, -.36, 1.0, { bas: .4, larg: .5, haut: .05, exp: 2.6 }), COUL.craie],
+    [coque(pr, -.36, 1.0, { bas: .4, larg: .5, haut: .05, exp: 2.6 }), k.bout],
   ];
   for (let i = 0; i < 5; i++) {                  // lacets
     const z = -.2 + i * .235, [, w, h, d] = lisse(pr, z), l = .34 - i * .008, pts = [];
     for (let j = 0; j <= 6; j++) { const u = j / 6 * 2 - 1; pts.push(new T.Vector3(d + u * l, h + .1 - Math.abs(u) ** 2.4 * .15, z + u * .05 * (i % 2 ? 1 : -1))); }
-    m.push([new T.TubeGeometry(new T.CatmullRomCurve3(pts), 10, .052, 7), COUL.soleil]);
+    m.push([new T.TubeGeometry(new T.CatmullRomCurve3(pts), 10, .052, 7), k.lacets]);
     for (const u of [-1, 1]) m.push([new T.SphereGeometry(.07, 8, 6), sombre, M(d + u * l, h - .05, z + u * .05 * (i % 2 ? 1 : -1))]);
   }
-  for (const c of [-1, 1]) m.push([eclair(.52, .05), COUL.soleil, M(c * .475, .68, .82, 0, c * Math.PI / 2, c * -.35)]);
+  for (const c of [-1, 1]) m.push([k.embleme === 'eclair' ? eclair(.52, .05) : embleme(k.embleme, .52, .05), k.lacets, M(c * .475, .68, .82, 0, c * Math.PI / 2, c * -.35)]);
   // chaussette et jambe, penchées vers le joueur (objet séparé : elle bouge moins que le pied)
   const pied = m.splice(0);
   const inc = 1.24, ax = new T.Vector3(0, Math.cos(inc), Math.sin(inc)), o = new T.Vector3(0, .92, 1.12);
@@ -92,12 +100,15 @@ function basket(cote, [toile, revers]) {
   m.push([new T.TorusGeometry(.5, .13, 12, 30), revers, cu(1.12)]);
   tube(1.12, .28, .62, .63, revers); m.push([new T.TorusGeometry(.56, .075, 10, 30), revers, cu(1.4)]);
   tube(1.38, 3.2, .56, .74, toile);
-  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .62 }), chaussure = new T.Mesh(fusion(pied), mat), jambe = new T.Mesh(fusion(m), mat);
+  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .62 }), chaussure = new T.Mesh(fusion(pied), new T.MeshStandardMaterial({ vertexColors: true, roughness: k.metal ? .26 : .62, metalness: k.metal ? .3 : 0 })), jambe = new T.Mesh(fusion(m), mat);
   const pivot = new T.Group(); pivot.add(chaussure, jambe);
   for (const o of [chaussure, jambe]) { o.castShadow = o.receiveShadow = true; o.geometry.translate(0, 0, -1.6); }     // pivot au talon
   pivot.position.x = X[cote] * 1.02; pivot.rotation.y = s * -.03;
   return { pivot, chaussure, jambe, appui: 0, cible: 0, impact: 0 };
 }
+
+const PROFIL = [[0, 0], [.6, 0], [.68, .06], [.68, .13], [.6, .19], [.5, .19], [.47, .15], [0, .15]].map(q => new T.Vector2(...q));
+function pastille(i) { const e = tenue.note.id === 'eclair' ? eclair(.5, .05) : embleme(tenue.note.id, .66, .05); e.scale(1.05, 1.4, 1); e.rotateX(-Math.PI / 2); return fusion([[new T.LatheGeometry(PROFIL, 32), PISTE[i]], [e, '#fff', M(0, .16, 0)]]); }
 
 // ---------- décor ----------
 const LONG = 26, NB_TR = 4;
@@ -166,9 +177,7 @@ export function creer(canvas) {
     const a = new T.Mesh(new T.TorusGeometry(.93, .085, 14, 60), mat); a.rotation.x = Math.PI / 2; a.position.set(X[i], .1, 0); a.castShadow = true; scene.add(a); anneaux.push(a);
     for (const d of [-.72, .72]) { const l = new T.Mesh(boite(.045, .02, 100), new T.MeshBasicMaterial({ color: PISTE[i] })); l.position.set(X[i] + d, .02, -46); scene.add(l); }
     // notes : pastilles avec un éclair
-    const prof = [[0, 0], [.6, 0], [.68, .06], [.68, .13], [.6, .19], [.5, .19], [.47, .15], [0, .15]].map(q => new T.Vector2(...q));
-    const e = eclair(.5, .05); e.scale(1.05, 1.45, 1); e.rotateX(-Math.PI / 2);
-    const im = new T.InstancedMesh(fusion([[new T.LatheGeometry(prof, 32), PISTE[i]], [e, '#fff', M(0, .16, 0)]]), new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, emissive: PISTE[i], emissiveIntensity: .12 }), 40);
+    const im = new T.InstancedMesh(pastille(i), new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, emissive: PISTE[i], emissiveIntensity: .12 }), 40);
     im.frustumCulled = false; im.castShadow = true; scene.add(im); pastilles.push(im);
     const tr = new T.InstancedMesh(boite(1, .05, 1), new T.MeshBasicMaterial({ color: i ? '#4fe6e2' : '#ff6d97', transparent: true, opacity: .88 }), 6); tr.frustumCulled = false; scene.add(tr); trainees.push(tr);
   }
@@ -208,6 +217,13 @@ export function redimensionner() {
   if (demi / a > .74) camera.recul = demi / a / .74; else camera.recul = 1;
 }
 
+export function changerTenue(t) {                // baskets, notes et effets choisis dans la boutique
+  const a = tenue; tenue = t;
+  if (a.basket !== t.basket) pieds.forEach((p, i) => { const n = basket(i, decorActuel.jambe); for (const o of ['chaussure', 'jambe']) { p[o].geometry.dispose(); p[o].geometry = n[o].geometry; } p.chaussure.material.dispose(); p.chaussure.material = n.chaussure.material; });
+  if (a.note.id !== t.note.id) pastilles.forEach((im, i) => { im.geometry.dispose(); im.geometry = pastille(i); });
+  if (a.effet !== t.effet) { confettis.geometry.dispose(); const f = t.effet.forme; confettis.geometry = !f ? boite(.1, .1, .02) : f === 'bulle' ? new T.SphereGeometry(.09, 8, 6) : f === 'piece' ? new T.CylinderGeometry(.1, .1, .03, 12).rotateX(Math.PI / 2) : embleme(f, .22, .03); }
+}
+
 // ---------- actions déclenchées par le jeu ----------
 export function poser(i, bas) { const p = pieds[i]; p.cible = bas ? 1 : 0; if (bas) p.impact = 1; }
 let iOnde = 0, iPart = 0;
@@ -218,11 +234,12 @@ export function eclat(i, force = 1) {
 export function semer(i, n) {
   for (let k = 0; k < n; k++) {
     const q = particules[iPart], a = Math.random() * 6.28; q.vie = .55 + Math.random() * .35; q.x = X[i] + Math.cos(a) * .8; q.z = Math.sin(a) * .8; q.y = .15; q.vx = Math.cos(a) * 1.8; q.vz = Math.sin(a) * 1.8; q.vy = 3 + Math.random() * 3; q.r = Math.random() * 6;
-    confettis.setColorAt(iPart, new T.Color([PISTE[i], COUL.soleil, '#fff'][k % 3])); iPart = (iPart + 1) % NB;
+    confettis.setColorAt(iPart, new T.Color((tenue.effet.couleurs || [PISTE[i], COUL.soleil, '#fff'])[k % 3])); iPart = (iPart + 1) % NB;
   }
   confettis.instanceColor.needsUpdate = true;
 }
-export function modeMenu(v) { menu = v; }
+let danse = true, vue = 1;
+export function modeMenu(v, o = {}) { menu = v; danse = o.danse ?? true; vue = o.vue ?? 1; }
 
 /** notes : [{t, p, d, etat, double}] visibles ; t : position dans le morceau ; tb : temps en battements */
 export function image(dt, notes, t, tb, niv, roule) {
@@ -242,7 +259,7 @@ export function image(dt, notes, t, tb, niv, roule) {
   if (decorActuel.astre.facettes) astre.rotation.y += dt * .5;
   // baskets : pointe levée au repos, claquée au sol quand on tape
   pieds.forEach((p, i) => {
-    if (menu) { const temps = Math.floor(tb) % 2 === i; p.cible = temps && b < .35 ? 1 : 0; if (temps && b < .1 && p.appui < .3) p.impact = 1; }
+    if (menu && danse) { const temps = Math.floor(tb) % 2 === i; p.cible = temps && b < .35 ? 1 : 0; if (temps && b < .1 && p.appui < .3) p.impact = 1; }
     p.appui += (p.cible - p.appui) * (1 - Math.exp(-dt * (p.cible ? 55 : 13)));
     p.impact *= Math.exp(-dt * 14);
     const leve = 1 - p.appui;
@@ -254,7 +271,7 @@ export function image(dt, notes, t, tb, niv, roule) {
   // notes
   const n = [0, 0], nt = [0, 0]; let nb = 0;
   for (const o of notes) {
-    const z = o.tenu ? 0 : -(o.t - t) * VITESSE; if (z > 4 || z < -80) continue;
+    const z = o.tenu ? 0 : -(o.t - t) * VITESSE; if (z > 4 || z < -80 || (fantome && z > -9 && !o.tenu)) continue;
     const i = o.p, tete = !(o.etat > 0) || o.tenu;
     if (tete && n[i] < 40) { const k = o.rate ? .8 : 1; tmp.position.set(X[i], .04, z); tmp.rotation.set(0, 0, 0); tmp.scale.setScalar(k); tmp.updateMatrix(); pastilles[i].setMatrixAt(n[i]++, tmp.matrix); }
     if (o.d && !(o.etat > 0 && !o.tenu) && nt[i] < 6) {
@@ -271,11 +288,16 @@ export function image(dt, notes, t, tb, niv, roule) {
     tmp.position.set(q.x, Math.max(.05, q.y), q.z); tmp.rotation.set(q.r, q.r * .7, 0); tmp.scale.setScalar(Math.min(1, q.vie * 4)); tmp.updateMatrix(); confettis.setMatrixAt(i, tmp.matrix);
   }); confettis.instanceMatrix.needsUpdate = true;
   // caméra
-  vueMenu += ((menu ? 1 : 0) - vueMenu) * (1 - Math.exp(-dt * 5));
+  vueMenu += ((menu ? vue : 0) - vueMenu) * (1 - Math.exp(-dt * 5));
   const r = camera.recul; camera.position.set(0, 4.2 * r, 6.1 * r); camera.rotation.set(-(25.6 + vueMenu * 11) * Math.PI / 180, 0, 0); camera.updateProjectionMatrix();
   rendu.render(scene, camera);
 }
 export const identifiants = Object.keys(DECORS), triangles = () => rendu.info.render.triangles;
+export function photoBasket(k) {                 // vignette de la boutique : une paire sur fond uni
+  for (const o of scene.children) o.visible = !!o.isLight; scene.fog = null; scene.background = new T.Color('#3a2580');
+  pieds.forEach((p, i) => { const n = basket(i, ['#fff', '#fff'], k); p.pivot.visible = true; p.pivot.clear(); p.pivot.add(n.chaussure); p.pivot.scale.setScalar(1); p.pivot.rotation.set(0, i ? .1 : -.25, 0); p.pivot.position.set(i ? .72 : -.72, 0, i ? 1.1 : .75); });
+  camera.position.set(-2.3, 3.1, -3.9); camera.fov = 34; camera.lookAt(0, .38, .35); camera.updateProjectionMatrix(); rendu.render(scene, camera);
+}
 export function photographier() {                // cadrage « pochette » : le décor sans les pieds ni les pistes
   for (const o of [...pieds.map(p => p.pivot), ...anneaux]) o.visible = false;
   camera.position.set(0, 3.1, 7); camera.rotation.set(.055, 0, 0); camera.fov = 50; camera.updateProjectionMatrix(); rendu.render(scene, camera);

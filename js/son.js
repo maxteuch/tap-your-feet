@@ -1,5 +1,5 @@
 // Tout ce qui touche au son : chargement, lecture, horloge précise, bruitages.
-let ctx, maitre, analyseur, bins, tampon = null, source = null, t0 = 0, decalHorloge = null, bruit;
+let ctx, maitre, analyseur, bins, tampon = null, source = null, t0 = 0, p0 = 0, allure = 1, decalHorloge = null, bruit;
 export const niveaux = new Float32Array(8);
 
 export async function demarrer() {              // à appeler depuis un appui (exigence d'iOS)
@@ -24,12 +24,12 @@ export async function charger(id, donnees, repere, volume = 1) {
   tampon.correction = i / tampon.sampleRate - repere;
   if (Math.abs(tampon.correction) > .2) tampon.correction = 0;
 }
-export function jouer(depuis, dans) {            // lance le morceau à `depuis` s, dans `dans` s
+export function jouer(depuis, dans, vitesse = 1) {   // lance le morceau à `depuis` s, dans `dans` s
   arreter();
-  source = ctx.createBufferSource(); source.buffer = tampon; source.connect(maitre);
+  source = ctx.createBufferSource(); source.buffer = tampon; source.connect(maitre); allure = source.playbackRate.value = vitesse;
   const quand = ctx.currentTime + dans, p = depuis + tampon.correction;
   source.start(quand, Math.max(0, p));
-  t0 = quand - depuis;
+  t0 = quand; p0 = depuis;
 }
 export function arreter() { if (source) { try { source.stop(); } catch { /* déjà arrêté */ } source.disconnect(); source = null; } }
 // extrait du catalogue : un seul à la fois
@@ -48,7 +48,12 @@ function horloge(ms) {                           // currentTime avance par à-co
   else decalHorloge += (brut - decalHorloge) * .05;
   return ms / 1000 + decalHorloge;
 }
-export const temps = (ms = performance.now()) => horloge(ms) - t0 - latence();   // position entendue
+export const temps = (ms = performance.now()) => (horloge(ms) - t0 - latence()) * allure + p0;   // position entendue
+export function fondre() { if (source) { const s = source; source = null; maitre.gain.setTargetAtTime(0, ctx.currentTime, .15); setTimeout(() => { try { s.stop(); } catch { /* déjà arrêté */ } s.disconnect(); maitre.gain.value = 1; }, 700); } }
+export const muet = v => { if (ctx) v ? ctx.suspend() : ctx.resume(); };
+export function fanfare(grave) {                 // petit jingle : gain, achat, trophée
+  if (!ctx || ctx.state !== 'running') return; const t = ctx.currentTime; (grave ? [523, 659] : [523, 659, 784, 1047]).forEach((f, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t + i * .07); g.gain.linearRampToValueAtTime(.22, t + i * .07 + .01); g.gain.exponentialRampToValueAtTime(.001, t + i * .07 + .3); o.connect(g).connect(ctx.destination); o.start(t + i * .07); o.stop(t + i * .07 + .32); });
+}
 export const actif = () => ctx && ctx.state === 'running';
 
 export function analyser() {
