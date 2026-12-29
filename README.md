@@ -13,13 +13,16 @@ Jeu de rythme en PWA : on tape à gauche et à droite de l'écran avec les pouce
 | `js/monde.js` | décor 3D, baskets, notes |
 | `js/son.js` | lecture audio et synchronisation |
 | `musiques/<morceau>/` | `audio.mp3` et `partition.json` (notes et bannières) |
+| `musiques/liste.json` | morceaux affichés dans le menu |
+| `outils/synthe.py` | instruments partagés par les nouveaux morceaux |
 | `outils/<morceau>.py` | compose l'audio et la partition ensemble |
 | `sw.js` | mode hors ligne |
 
 Pas d'étape de build : ce qui est dans le dépôt est ce qui tourne.
 
 - Tester en local : `python3 -m http.server`, puis http://localhost:8000
-- Laisser le jeu jouer seul : ajouter `?auto` à l'adresse
+- Pilote automatique : interrupteur du menu, ou `?auto` dans l'adresse (aucun record enregistré)
+- Ajouter un morceau : créer son dossier, l'inscrire dans `musiques/liste.json` et dans la liste de `sw.js`
 - Dans `partition.json`, une note = `[temps en s, piste (0 gauche, 1 droite), durée tenue en s]`
 - Après avoir remplacé une musique, une police ou `vendor/`, augmenter la version `CACHE` dans `sw.js`
 

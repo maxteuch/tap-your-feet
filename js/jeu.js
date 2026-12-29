@@ -7,42 +7,46 @@ const COULEURS = { rose: '#ff3a72', turquoise: '#08a3a6', orange: '#ff7a1f', vio
 const FENETRES = { facile: [.075, .13, .19], normal: [.055, .1, .15], difficile: [.045, .085, .125] };   // tolérance en secondes
 const JUGES = [['Perfect!', 300, 1], ['Great!', 200, .8], ['Nice!', 100, .5]];
 const PALIERS = { 10: 'Nice groove!', 25: 'On fire!', 50: 'Unstoppable!', 100: 'Electric!', 150: 'High voltage!', 200: 'Superstar!', 300: 'Legendary!' };
-const MORCEAU = 'courant-alternatif';
-const auto = new URLSearchParams(location.search).has('auto');        // ?auto : le jeu joue tout seul (tests)
 
 // ---------- mémoire locale ----------
 const memoire = { lire(c, d) { try { return JSON.parse(localStorage.getItem('tyf-' + c)) ?? d; } catch { return d; } }, ecrire(c, v) { try { localStorage.setItem('tyf-' + c, JSON.stringify(v)); } catch { /* navigation privée */ } } };
 let niveau = memoire.lire('niveau', 'normal'), reglages = { sons: true, decalage: 0, ...memoire.lire('reglages', {}) }, records = memoire.lire('records', {});
 if (!FENETRES[niveau]) niveau = 'normal';
+let pilote = new URLSearchParams(location.search).has('auto');   // jamais mémorisé : au prochain lancement, c'est le joueur qui joue
 
-let partition, audioBrut, ecran = 'menu', notes = [], debut = 0, partie = null, position = 0, enCompte = false;
+let catalogue = [], morceau = null, partition = null, charge = null, ecran = 'menu', notes = [], partie = null, position = 0, enCompte = false;
 const ecranVers = e => { ecran = e; corps.dataset.ecran = e; Monde.modeMenu(!['jeu', 'pause', 'resultat'].includes(e)); };
 
 // ---------- chargement ----------
+const telecharger = async m => {                  // partition + audio du morceau choisi
+  const [a, b] = await Promise.all(['partition.json', 'audio.mp3'].map(f => fetch(`musiques/${m.id}/${f}`)));
+  if (!a.ok || !b.ok) throw new Error('téléchargement'); return [await a.json(), await b.arrayBuffer()];
+};
 const chargement = (async () => {
-  const base = `musiques/${MORCEAU}/`;
-  const r = await fetch(base + 'partition.json'); if (!r.ok) throw new Error('partition');
-  partition = await r.json(); $('#morceau h2').textContent = partition.titre;
-  $('#morceau div p').textContent = `${partition.style}, ${partition.bpm} BPM`; majMenu();
-  const a = await fetch(base + 'audio.mp3'); if (!a.ok) throw new Error('audio');
-  audioBrut = await a.arrayBuffer();
+  const r = await fetch('musiques/liste.json'); if (!r.ok) throw new Error('liste'); catalogue = await r.json();
+  prendre(Math.max(0, catalogue.findIndex(m => m.id === memoire.lire('morceau', ''))));
 })(); chargement.catch(() => {});
+function prendre(i) { morceau = catalogue[i]; charge = telecharger(morceau); charge.catch(() => {}); majMenu(); }
+function choisir(d) { if (!morceau || $('#btn-jouer').disabled) return; prendre((catalogue.indexOf(morceau) + d + catalogue.length) % catalogue.length); memoire.ecrire('morceau', morceau.id); }
 
 function majMenu() {
+  if (morceau) { $('#morceau h2').textContent = morceau.titre; $('#morceau div p').textContent = `${morceau.style}, ${morceau.bpm} BPM`; }
+  $('#astuce').textContent = pilote ? 'Le jeu joue tout seul. Le score ne sera pas enregistré.' : 'Tape à gauche et à droite de l’écran avec tes pouces.';
   for (const b of document.querySelectorAll('#niveaux button')) b.setAttribute('aria-checked', b.dataset.n === niveau);
-  const r = records[MORCEAU + ':' + niveau]; $('#record').textContent = r ? `Record ${r.score.toLocaleString('fr-FR')} (${r.rang})` : 'Pas encore de record';
+  const r = morceau && records[morceau.id + ':' + niveau]; $('#record').textContent = r ? `Record ${r.score.toLocaleString('fr-FR')} (${r.rang})` : 'Pas encore de record';
 }
 
 // ---------- déroulé d'une partie ----------
 async function lancer() {
   const b = $('#btn-jouer'); b.disabled = true; b.textContent = 'Chargement…';
-  try { await Son.demarrer(); await chargement; if (!Son.pret()) { await Son.charger(audioBrut, partition.repere); audioBrut = null; } }
-  catch (e) { console.error(e); $('#astuce').textContent = 'Le morceau n’a pas pu être chargé. Vérifie ta connexion, puis recharge la page.'; b.disabled = false; b.textContent = 'Jouer'; return; }
+  try { await Son.demarrer(); await chargement; const m = morceau; if (!charge) charge = telecharger(m); const [part, son] = await charge; partition = part; await Son.charger(m.id, son, partition.repere, m.volume); if (ecran === 'menu' && m !== morceau) throw new Error('morceau changé'); }
+  catch (e) { console.error(e); charge = null; $('#astuce').textContent = 'Le morceau n’a pas pu être chargé. Vérifie ta connexion, puis recharge la page.'; b.disabled = false; b.textContent = 'Jouer'; return; }
   b.disabled = false; b.textContent = 'Jouer';
   const brut = partition.niveaux[niveau];
+  corps.classList.toggle('pilote', pilote);
   notes = brut.map(([t, p, d]) => ({ t, p, d, etat: 0 }));
   notes.forEach((n, i) => { for (const v of [notes[i - 1], notes[i + 1]]) if (v && v.t === n.t) n.double = true; });
-  partie = { score: 0, combo: 0, max: 0, juges: [0, 0, 0, 0], tenu: [null, null], iBan: 0, finBan: 0, poids: 0 };
+  partie = { score: 0, combo: 0, max: 0, juges: [0, 0, 0, 0], tenu: [null, null], auto: pilote, iBan: 0, finBan: 0, poids: 0 };
   premiere = 0; majScore(); $('#jugement').style.opacity = 0; $('#banniere').classList.remove('vu'); $('#tenue').classList.remove('vu');
   [0, 1].forEach(i => { Monde.poser(i, false); doigts[i].clear(); });
   navigator.wakeLock?.request('screen').catch(() => {});
@@ -51,7 +55,7 @@ async function lancer() {
 function depart(depuis) {                         // décompte 3-2-1 puis musique ; la route défile déjà
   ecranVers('jeu'); const pas = .55; enCompte = true;
   const p = Math.max(0, depuis), avance = p - depuis; Son.jouer(p, 3 * pas + avance);
-  dernierCompte = 0; debut = depuis; compteFin = p; pasCompte = pas;
+  dernierCompte = 0; compteFin = p; pasCompte = pas;
 }
 let dernierCompte = 0, compteFin = 0, pasCompte = .55, premiere = 0;
 
@@ -66,11 +70,11 @@ function quitter() { Son.arreter(); partie = null; notes = []; majMenu(); ecranV
 // ---------- appuis ----------
 const doigts = [new Set(), new Set()];
 function heure(e) { const n = performance.now(), t = e?.timeStamp; return t && n - t >= 0 && n - t < 150 ? t : n; }
-function appuyer(i, id, ms) {
+function appuyer(i, id, ms, visee) {            // visee : note jouée par le pilote automatique
   doigts[i].add(id); Monde.poser(i, true); if (!partie) return;
-  const t = Son.temps(ms) - reglages.decalage / 1000, f = FENETRES[niveau];
-  let cible = null;
-  for (let k = premiere; k < notes.length; k++) { const n = notes[k]; if (n.t - t > f[2]) break; if (n.p === i && !n.etat && !n.rate && Math.abs(n.t - t) <= f[2]) { cible = n; break; } }
+  const t = visee ? visee.t : Son.temps(ms) - reglages.decalage / 1000, f = FENETRES[niveau];
+  let cible = visee || null;
+  for (let k = premiere; !cible && k < notes.length; k++) { const n = notes[k]; if (n.t - t > f[2]) break; if (n.p === i && !n.etat && !n.rate && Math.abs(n.t - t) <= f[2]) { cible = n; break; } }
   if (reglages.sons) Son.pasFrappe(i, cible ? .5 : .16);
   if (!cible) return;
   const e = Math.abs(cible.t - t), j = e <= f[0] ? 0 : e <= f[1] ? 1 : 2;
@@ -92,13 +96,13 @@ const multiplicateur = () => Math.min(4, 1 + Math.floor(partie.combo / 15));
 function casser(mot) { partie.combo = 0; juger(mot, '#d9cdf8'); majScore(); }
 
 const toile = $('#scene');
-toile.addEventListener('pointerdown', e => { if (ecran !== 'jeu') return; e.preventDefault(); const i = e.clientX < innerWidth / 2 ? 0 : 1; appuyer(i, e.pointerId, heure(e)); });
+toile.addEventListener('pointerdown', e => { if (ecran !== 'jeu') return; e.preventDefault(); if (partie.auto) return; const i = e.clientX < innerWidth / 2 ? 0 : 1; appuyer(i, e.pointerId, heure(e)); });
 const lacher = e => { for (const i of [0, 1]) if (doigts[i].has(e.pointerId)) relacher(i, e.pointerId); };
 addEventListener('pointerup', lacher); addEventListener('pointercancel', lacher);
 for (const n of ['touchstart', 'touchmove']) toile.addEventListener(n, e => e.preventDefault(), { passive: false });
 for (const n of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(n, e => e.preventDefault());
 const TOUCHES = { ArrowLeft: 0, KeyF: 0, ArrowRight: 1, KeyJ: 1 };
-addEventListener('keydown', e => { if (e.code === 'Escape') return mettreEnPause(); const i = TOUCHES[e.code]; if (i === undefined || e.repeat || ecran !== 'jeu') return; e.preventDefault(); appuyer(i, e.code, heure(e)); });
+addEventListener('keydown', e => { if (e.code === 'Escape') return mettreEnPause(); const i = TOUCHES[e.code]; if (i === undefined || e.repeat || ecran !== 'jeu' || partie.auto) return; e.preventDefault(); appuyer(i, e.code, heure(e)); });
 addEventListener('keyup', e => { const i = TOUCHES[e.code]; if (i !== undefined && doigts[i].has(e.code)) relacher(i, e.code); });
 
 // ---------- affichage ----------
@@ -120,7 +124,7 @@ function boucleJeu(t) {
     if (reste !== dernierCompte) { dernierCompte = reste; if (reste > 0 && reste <= 3) { c.textContent = reste; pop(c, [{ opacity: 0, transform: 'scale(1.7)' }, { opacity: 1, transform: 'scale(1)', offset: .3 }, { opacity: 1, offset: .8 }, { opacity: 0, transform: 'scale(.8)' }], 'ease-out', pasCompte * 1000); } }
     if (t >= compteFin) enCompte = false;
   }
-  if (auto) for (const n of notes) { if (!n.etat && !n.rate && tj >= n.t - .008) appuyer(n.p, 'auto', performance.now()); if (n.etat && !n.fini && tj > n.t + Math.max(.07, n.d + .02)) { n.fini = true; relacher(n.p, 'auto'); } }
+  if (partie.auto) for (const n of notes) { if (!n.etat && !n.rate && tj >= n.t - .008) appuyer(n.p, 'auto', 0, n); if (n.etat && !n.fini && tj > n.t + Math.max(.1, n.d + .02)) { n.fini = true; relacher(n.p, 'auto'); } }
   while (premiere < notes.length && notes[premiere].t + notes[premiere].d < tj - 1) premiere++;
   for (let k = premiere; k < notes.length && notes[k].t < tj; k++) { const n = notes[k]; if (!n.etat && !n.rate && tj - n.t > f[2]) { n.rate = true; partie.juges[3]++; casser('Miss!'); } }
   const jauge = $('#tenue'); let tenue = null;
@@ -136,16 +140,19 @@ function boucleJeu(t) {
 function terminer() {
   Son.arreter(); relacherTout(); const p = partie, total = notes.length, prec = p.poids / total * 100;
   const rang = !p.juges[3] && prec >= 97 ? 'S+' : prec >= 93 ? 'S' : prec >= 84 ? 'A' : prec >= 70 ? 'B' : prec >= 50 ? 'C' : 'D';
-  const cle = MORCEAU + ':' + niveau, record = !auto && p.score > (records[cle]?.score || 0); if (record) { records[cle] = { score: p.score, rang }; memoire.ecrire('records', records); }
-  $('#rang').textContent = rang; $('#r-titre').textContent = p.juges[3] === 0 ? 'Full combo!' : record ? 'Nouveau record !' : prec >= 70 ? 'Bien joué !' : 'Encore un essai ?';
+  const cle = morceau.id + ':' + niveau, record = !p.auto && p.score > (records[cle]?.score || 0); if (record) { records[cle] = { score: p.score, rang }; memoire.ecrire('records', records); }
+  $('#rang').textContent = rang; $('#r-titre').textContent = p.auto ? 'Pilote automatique' : p.juges[3] === 0 ? 'Full combo!' : record ? 'Nouveau record !' : prec >= 70 ? 'Bien joué !' : 'Encore un essai ?';
   $('#r-score').textContent = p.score.toLocaleString('fr-FR');
   $('#r-detail').innerHTML = [['Précision', prec.toFixed(1).replace('.', ',') + ' %'], ['Combo max', p.max], ['Ratées', p.juges[3]], ['Perfect', p.juges[0]], ['Great', p.juges[1]], ['Nice', p.juges[2]]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+  $('#r-note').hidden = !p.auto;
   notes = []; partie = null; ecranVers('resultat');
 }
 
 // ---------- boutons ----------
 $('#btn-jouer').onclick = $('#btn-rejouer').onclick = $('#btn-recommencer').onclick = lancer;
 $('#btn-pause').onclick = mettreEnPause; $('#btn-reprendre').onclick = reprendre; $('#btn-quitter').onclick = $('#btn-menu').onclick = quitter;
+$('#prec').onclick = () => choisir(-1); $('#suiv').onclick = () => choisir(1);
+$('#opt-pilote').checked = pilote; $('#opt-pilote').onchange = e => { pilote = e.target.checked; majMenu(); };
 $('#niveaux').onclick = e => { const n = e.target.dataset.n; if (n) { niveau = n; memoire.ecrire('niveau', n); majMenu(); } };
 const majReglages = () => { $('#opt-sons').checked = reglages.sons; $('#dec').textContent = `${reglages.decalage} ms`; memoire.ecrire('reglages', reglages); };
 $('#btn-reglages').onclick = () => { majReglages(); $('#installer').hidden = !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches) || !/iPhone|iPad/.test(navigator.userAgent); ecranVers('reglages'); };

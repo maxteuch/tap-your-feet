@@ -22,6 +22,7 @@
 <div id="hud" aria-hidden="true">
   <div id="progression"><i></i></div>
   <div id="score"><b>0</b><span id="multi"></span></div>
+  <div id="etiquette">Pilote auto</div>
   <div id="combo"><small>Combo</small><b>0</b></div>
   <div id="banniere"><span></span></div>
   <div id="tenue"><i></i></div>
@@ -34,12 +35,17 @@
   <button id="btn-reglages" class="rond" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 6h9v3H4zM17 6h3v3h-3zM13 4h4v7h-4zM4 15h3v3H4zM11 15h9v3h-9zM7 13h4v7H7z"/></svg></button>
   <h1><span>Tap</span> <span>Your</span> <span>Feet</span></h1>
   <section class="panneau">
-    <div id="morceau"><div><h2>…</h2><p></p></div><p id="record"></p></div>
+    <div id="morceau">
+      <button id="prec" aria-label="Morceau précédent"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button>
+      <div aria-live="polite"><h2>…</h2><p></p><p id="record"></p></div>
+      <button id="suiv" aria-label="Morceau suivant"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>
+    </div>
     <div id="niveaux" role="radiogroup" aria-label="Difficulté">
       <button role="radio" data-n="facile">Facile</button>
       <button role="radio" data-n="normal">Normal</button>
       <button role="radio" data-n="difficile">Difficile</button>
     </div>
+    <label class="ligne inter"><span>Pilote automatique</span><input type="checkbox" role="switch" id="opt-pilote"></label>
     <button id="btn-jouer" class="gros">Jouer</button>
     <p id="astuce">Tape à gauche et à droite de l’écran avec tes pouces.</p>
   </section>
@@ -59,6 +65,7 @@
     <div id="rang"></div>
     <h2 id="r-titre"></h2>
     <p id="r-score"></p>
+    <p id="r-note" class="aide" hidden>Partie jouée par le jeu : score non enregistré.</p>
     <dl id="r-detail"></dl>
     <button id="btn-rejouer" class="gros">Rejouer</button>
     <button id="btn-menu" class="second">Menu</button>
@@ -68,7 +75,7 @@
 <div id="reglages" class="ecran voile">
   <section class="panneau">
     <h2>Réglages</h2>
-    <label class="ligne"><span>Bruit des pas</span><input type="checkbox" id="opt-sons"></label>
+    <label class="ligne"><span>Bruit des pas</span><input type="checkbox" role="switch" id="opt-sons"></label>
     <div class="ligne"><span>Décalage du son</span>
       <span class="pas"><button id="dec-moins" aria-label="Moins 5 millisecondes">−</button><output id="dec">0 ms</output><button id="dec-plus" aria-label="Plus 5 millisecondes">+</button></span></div>
     <p class="aide">Avec des écouteurs Bluetooth, le son arrive en retard. Lance le réglage automatique et tape en rythme.</p>

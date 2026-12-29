@@ -15,15 +15,15 @@ export async function demarrer() {              // à appeler depuis un appui (e
   if (ctx.state !== 'running') await ctx.resume();
   decalHorloge = null;
 }
-export async function charger(donnees, repere) {
-  tampon = await ctx.decodeAudioData(donnees);
+export async function charger(id, donnees, repere, volume = 1) {
+  maitre.gain.value = volume; if (tampon?.id === id) return;
+  tampon = null; tampon = await ctx.decodeAudioData(donnees.slice(0)); tampon.id = id;   // copie : le décodage vide l'original
   // Selon le navigateur, le décodage ajoute quelques ms de vide : on se recale sur le 1er kick.
   const c = tampon.getChannelData(0); let i = 0;
   while (i < c.length && Math.abs(c[i]) < .03) i++;
   tampon.correction = i / tampon.sampleRate - repere;
   if (Math.abs(tampon.correction) > .2) tampon.correction = 0;
 }
-export const pret = () => !!tampon;
 export function jouer(depuis, dans) {            // lance le morceau à `depuis` s, dans `dans` s
   arreter();
   source = ctx.createBufferSource(); source.buffer = tampon; source.connect(maitre);
