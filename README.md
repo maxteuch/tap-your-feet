@@ -11,12 +11,15 @@ Jeu de rythme en PWA : on tape à gauche et à droite de l'écran avec les pouce
 |---|---|
 | `js/jeu.js` | règles, score, écrans, réglages |
 | `js/monde.js` | décor 3D, baskets, notes |
-| `js/decors.js` | un décor par morceau (même identifiant que le dossier) |
+| `js/decors.js`, `js/decors2.js` | un décor par morceau (même identifiant que le dossier) |
 | `js/son.js` | lecture audio et synchronisation |
-| `musiques/<morceau>/` | `audio.mp3` et `partition.json` (notes et bannières) |
+| `musiques/<morceau>/` | `audio.mp3`, `extrait.mp3`, `pochette.webp` et `partition.json` (notes et bannières) |
 | `musiques/liste.json` | morceaux affichés dans le menu |
 | `outils/synthe.py` | instruments partagés par les nouveaux morceaux |
-| `outils/studio.py`, `outils/morceaux.py` | moteur de composition, et 8 morceaux décrits en données |
+| `outils/studio.py` | moteur de composition : son, mixage, partition |
+| `outils/morceaux.py`, `outils/morceaux2.py` | 8 + 40 morceaux décrits en données |
+| `outils/extraits.py` | extraits de 14 s du catalogue |
+| `outils/vignette.html` | page qui sert à photographier les pochettes |
 | `outils/<morceau>.py` | compose l'audio et la partition ensemble |
 | `sw.js` | mode hors ligne |
 
@@ -30,4 +33,4 @@ Pas d'étape de build : ce qui est dans le dépôt est ce qui tourne.
 
 ## Crédits
 
-Musiques originales générées par code, sauf le thème de « L'antre du roi » (Edvard Grieg, 1875, domaine public). [three.js](https://threejs.org) (MIT), polices Lilita One et Figtree (SIL OFL).
+Toutes les musiques sont générées par code. Compositions originales, sauf 25 airs du domaine public réarrangés (Bach, Beethoven, Bizet, Brahms, Foster, Grieg, Joplin, Larionov, Mozart, Offenbach, Pachelbel, Pierpont, Rossini, Tchaïkovski, Vivaldi et airs traditionnels). [three.js](https://threejs.org) (MIT), polices Lilita One et Figtree (SIL OFL).

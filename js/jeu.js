@@ -27,10 +27,39 @@ const chargement = (async () => {
   prendre(Math.max(0, catalogue.findIndex(m => m.id === memoire.lire('morceau', ''))));
 })(); chargement.catch(() => {});
 function prendre(i) { morceau = catalogue[i]; charge = telecharger(morceau); charge.catch(() => {}); Monde.changerDecor(morceau.id); majMenu(); }
-function choisir(d) { if (!morceau || $('#btn-jouer').disabled) return; prendre((catalogue.indexOf(morceau) + d + catalogue.length) % catalogue.length); memoire.ecrire('morceau', morceau.id); }
+
+// ---------- catalogue ----------
+const FAMILLES = { tous: 'Tous', electro: 'Électro', classique: 'Classique', pop: 'Pop', rock: 'Rock et folk', monde: 'Monde', cinema: 'Cinéma' }, ORDRE = ['S+', 'S', 'A', 'B', 'C', 'D'];
+let filtre = 'tous', ecoute = null;               // ecoute : { id, avance } pendant un extrait
+const duree = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const meilleur = id => ORDRE.find(r => Object.keys(FENETRES).some(n => records[id + ':' + n]?.rang === r));
+function ouvrirCatalogue() {
+  if (!morceau || $('#btn-jouer').disabled) return;
+  $('#filtres').innerHTML = Object.entries(FAMILLES).map(([k, v]) => `<button data-f="${k}" aria-pressed="${k === filtre}">${v}</button>`).join('');
+  $('#grille').innerHTML = catalogue.map(m => { const r = meilleur(m.id); return `<article class="carte${m === morceau ? ' actif' : ''}" data-id="${m.id}">
+    <div class="image"><button class="choix" aria-label="Choisir ${m.titre}"><img src="musiques/${m.id}/pochette.webp" alt="" loading="lazy" width="360" height="270"></button>${r ? `<span class="badge" aria-label="Meilleur rang ${r}">${r}</span>` : ''}
+    <button class="ecoute" aria-label="Écouter un extrait de ${m.titre}"><svg class="anneau" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21"/></svg><svg class="lire" viewBox="0 0 24 24"><path d="M7 3.5v17L21 12z"/></svg><svg class="stop" viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></svg></button></div>
+    <button class="choix" tabindex="-1"><strong>${m.titre}</strong><small>${m.style}</small><small>${duree(m.duree)}, ${m.bpm} BPM</small></button></article>`; }).join('');
+  filtrer(); ecranVers('catalogue'); $('.carte.actif')?.scrollIntoView({ block: 'center' });
+}
+function filtrer() { for (const c of document.querySelectorAll('.carte')) c.hidden = filtre !== 'tous' && catalogue.find(m => m.id === c.dataset.id).famille !== filtre; for (const b of document.querySelectorAll('#filtres button')) b.setAttribute('aria-pressed', b.dataset.f === filtre); }
+function finEcoute() { ecoute = null; for (const c of document.querySelectorAll('.joue,.attend')) { c.classList.remove('joue', 'attend'); c.querySelector('.anneau').style.strokeDashoffset = 132; } }
+function couperEcoute() { Son.stopExtrait(); finEcoute(); }
+async function ecouter(carte) {
+  const id = carte.dataset.id, memeCarte = ecoute?.id === id; couperEcoute(); if (memeCarte) return;
+  const moi = ecoute = { id }; carte.classList.add('attend');
+  try { const avance = await Son.jouerExtrait(`musiques/${id}/extrait.mp3`, finEcoute); if (ecoute !== moi || !avance) return; moi.avance = avance; moi.anneau = carte.querySelector('.anneau'); carte.classList.remove('attend'); carte.classList.add('joue'); }
+  catch { if (ecoute === moi) finEcoute(); }
+}
+$('#grille').addEventListener('click', e => {
+  const carte = e.target.closest('.carte'); if (!carte) return; if (e.target.closest('.ecoute')) return ecouter(carte);
+  if (!e.target.closest('.choix')) return; couperEcoute(); const i = catalogue.findIndex(m => m.id === carte.dataset.id); if (catalogue[i] !== morceau) { prendre(i); memoire.ecrire('morceau', morceau.id); } ecranVers('menu');
+});
+$('#filtres').addEventListener('click', e => { const f = e.target.dataset.f; if (f) { filtre = f; filtrer(); $('#grille').scrollTop = 0; } });
+$('#morceau').onclick = ouvrirCatalogue; $('#btn-fermer-cat').onclick = () => { couperEcoute(); ecranVers('menu'); };
 
 function majMenu() {
-  if (morceau) { $('#morceau h2').textContent = morceau.titre; $('#morceau div p').textContent = `${morceau.style}, ${morceau.bpm} BPM`; }
+  if (morceau) { $('#m-titre').textContent = morceau.titre; $('#m-style').textContent = morceau.style; $('#pochette').src = `musiques/${morceau.id}/pochette.webp`; }
   $('#astuce').textContent = pilote ? 'Le jeu joue tout seul. Le score ne sera pas enregistré.' : 'Tape à gauche et à droite de l’écran avec tes pouces.';
   for (const b of document.querySelectorAll('#niveaux button')) b.setAttribute('aria-checked', b.dataset.n === niveau);
   const r = morceau && records[morceau.id + ':' + niveau]; $('#record').textContent = r ? `Record ${r.score.toLocaleString('fr-FR')} (${r.rang})` : 'Pas encore de record';
@@ -151,7 +180,6 @@ function terminer() {
 // ---------- boutons ----------
 $('#btn-jouer').onclick = $('#btn-rejouer').onclick = $('#btn-recommencer').onclick = lancer;
 $('#btn-pause').onclick = mettreEnPause; $('#btn-reprendre').onclick = reprendre; $('#btn-quitter').onclick = $('#btn-menu').onclick = quitter;
-$('#prec').onclick = () => choisir(-1); $('#suiv').onclick = () => choisir(1);
 $('#opt-pilote').checked = pilote; $('#opt-pilote').onchange = e => { pilote = e.target.checked; majMenu(); };
 $('#niveaux').onclick = e => { const n = e.target.dataset.n; if (n) { niveau = n; memoire.ecrire('niveau', n); majMenu(); } };
 const majReglages = () => { $('#opt-sons').checked = reglages.sons; $('#dec').textContent = `${reglages.decalage} ms`; memoire.ecrire('reglages', reglages); };
@@ -171,7 +199,7 @@ $('#cal-zone').addEventListener('pointerdown', e => {
   cal.ecarts.push(x - k * .6); $('#cal-zone b').textContent = `${cal.ecarts.length} / 12`;
   if (cal.ecarts.length >= 12) { const l = cal.ecarts.slice(2).sort((a, b) => a - b); reglages.decalage = Math.round((l[4] + l[5]) / 2 * 200) * 5; stopCal(); majReglages(); ecranVers('reglages'); }
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { mettreEnPause(); if (cal) { stopCal(); ecranVers('reglages'); } } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { mettreEnPause(); if (ecoute) couperEcoute(); if (cal) { stopCal(); ecranVers('reglages'); } } });
 addEventListener('resize', () => Monde.redimensionner());
 
 // ---------- boucle d'affichage ----------
@@ -182,16 +210,21 @@ function tour(ms) {
   let t = 0, tb = ms / 1000 * 1.9, niv = vide;
   if (ecran === 'jeu') { if (!Son.actif() && !enCompte) mettreEnPause(); t = Son.temps(); boucleJeu(t); niv = Son.analyser(); tb = Math.max(0, (t - partition.repere) * partition.bpm / 60); if (t < partition.repere) niv = attente(ms); }
   else { niv = attente(ms); if (ecran === 'pause') t = position; }
-  Monde.image(ecran === 'pause' ? 0 : dt, notes, t - (ecran === 'jeu' ? reglages.decalage / 1000 : 0), tb, niv, ecran === 'jeu' ? 1 : ecran === 'pause' ? 0 : .22);
+  if (ecoute?.avance) ecoute.anneau.style.strokeDashoffset = 132 * (1 - Math.min(1, ecoute.avance()));
+  if (ecran !== 'catalogue') Monde.image(ecran === 'pause' ? 0 : dt, notes, t - (ecran === 'jeu' ? reglages.decalage / 1000 : 0), tb, niv, ecran === 'jeu' ? 1 : ecran === 'pause' ? 0 : .22);
   requestAnimationFrame(tour);
 }
 const dodo = new Float32Array(8);
 function attente(ms) { for (let i = 0; i < 8; i++) dodo[i] = .45 + .35 * Math.sin(ms / 480 + i * 1.1) * Math.cos(ms / 900 + i); return dodo; }
 requestAnimationFrame(tour);
-if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(async () => {
-  await chargement; if (navigator.connection?.saveData) return;
-  for (const m of catalogue) for (const f of ['partition.json', 'audio.mp3']) {     // hors ligne : on garde tous les morceaux, un par un, hors des parties
-    while (ecran === 'jeu') await new Promise(r => setTimeout(r, 3000));
-    if (!await caches.match(`musiques/${m.id}/${f}`)) await fetch(`musiques/${m.id}/${f}`).then(r => r.arrayBuffer()).catch(() => {});
+if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// tout garder pour jouer hors ligne (chaque morceau joué est déjà conservé automatiquement)
+$('#btn-tout').onclick = async () => {
+  const b = $('#btn-tout'); b.disabled = true; let n = 0, rates = 0; await chargement.catch(() => {});
+  for (const m of catalogue) {
+    for (const f of ['partition.json', 'extrait.mp3', 'audio.mp3']) { const u = `musiques/${m.id}/${f}`; try { if (!await caches.match(u)) { const r = await fetch(u); if (!r.ok) throw 0; await r.arrayBuffer(); } } catch { rates++; } }
+    b.textContent = `Téléchargement ${++n} / ${catalogue.length}`;
   }
-}).catch(() => {});
+  b.textContent = rates ? 'Reprendre le téléchargement' : 'Tous les morceaux sont téléchargés'; b.disabled = !rates;
+};

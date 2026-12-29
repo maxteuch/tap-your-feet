@@ -91,10 +91,15 @@ def timbale(f=62):
 FORME = [("I",4),("A",8),("M",4),("B0",8),("P",8),("M",4),("B1",8),("B2",8),("F",2)]
 COUL = dict(rose="rose", turquoise="turquoise", orange="orange", violet="violet")
 
+def forme_auto(bpm):
+    if bpm < 90: return [("I",2),("A",8),("M",2),("B0",8),("P",4),("M",2),("B2",8),("F",2)]
+    if bpm < 106: return [("I",4),("A",8),("M",4),("B0",8),("P",4),("M",4),("B2",8),("F",2)]
+    if bpm > 160: return [("I",8),("A",8),("M",8),("B0",16),("P",8),("M",8),("B2",16),("F",2)]
+    return FORME
 def produire(d):
     """d : dictionnaire décrivant le morceau. Écrit musiques/<id>/audio.mp3 et partition.json."""
     synthe.rng = np.random.default_rng(3)
-    bpm = d["bpm"]; STEP = 15/bpm; swing = d.get("swing", 0); forme = d.get("forme", FORME)
+    bpm = d["bpm"]; STEP = 15/bpm; swing = d.get("swing", 0); forme = d.get("forme") or forme_auto(bpm)
     total = sum(n for _, n in forme); N = int((LEAD_IN+(total+1)*16*STEP+4)*SR)
     pos = lambda b, s=0: LEAD_IN+(b*16+s+(swing if s % 2 else 0))*STEP
     bus = {k: np.zeros((N, 2)) for k in ("bat", "bas", "acc", "mel", "fx", "env")}; duck = np.ones(N)
@@ -113,11 +118,20 @@ def produire(d):
             for s, c in enumerate(l[(b % (len(l)//16))*16:][:16]):
                 if c != ".": coup(nom, pos(b, s), {"x": 1, "o": .6, "-": .35}[c])
     def basse(b, i, cle, g=1.0):
-        for s, l, dn in d["basse"][cle]: put("bas", d["basse_fn"](d["rac"][i % 8]+dn, l*STEP*.95), pos(b, s), g)
+        r = d["rac"][i % 8]; deux = isinstance(r, tuple)
+        for s, l, dn in d["basse"][cle]:
+            parts = [(s, l)] if not deux or s >= 8 or s+l <= 8.01 else [(s, 8-s), (8, s+l-8)]
+            for s2, l2 in parts: put("bas", d["basse_fn"]((r[s2 >= 8] if deux else r)+dn, l2*STEP*.95), pos(b, s2), g)
     def accomp(b, i, cle, g=1.0):
+        A = d["acc"][i % 8]; deux = isinstance(A, tuple)
         for pas, l, fn, gain in d["accomp"][cle]:
-            for k, s in enumerate(pas):
-                x = fn(d["acc"][i % 8], l*STEP) if not isinstance(l, tuple) else fn([d["acc"][i % 8][l[1][k % len(l[1])] % len(d["acc"][i % 8])]+12*(l[1][k % len(l[1])]//len(d["acc"][i % 8]))], l[0]*STEP)
+            lg = l[0] if isinstance(l, tuple) else l
+            evts = [(k, s, lg) for k, s in enumerate(pas)]
+            if deux: evts = [e for k, s, q in evts for e in ([(k, s, q)] if s >= 8 or s+q <= 9 else [(k, s, 8-s), (k, 8, s+q-8)])]
+            for k, s, q in evts:
+                a = A[s >= 8] if deux else A
+                if isinstance(l, tuple): v = l[1][k % len(l[1])]; x = fn([a[v % len(a)]+12*(v//len(a))], q*STEP)
+                else: x = fn(a, q*STEP)
                 put("acc", x, pos(b, s), gain*g, 0 if x.ndim == 2 else (.35, -.35)[k % 2]*d.get("large", 1)); put("env", x, pos(b, s), gain*g*.25)
     def melodie(b, notes, voix, g=1.0):
         for fn, tr, gain, pan in voix:
@@ -128,8 +142,13 @@ def produire(d):
     # ----- partition : on propose des notes, puis on filtre selon le niveau -----
     cand = []                                                       # (temps, force, double ?, tenue, piste imposée, niveau mini)
     def propose(b, pas, double=(), bonus=()):
-        for s in sorted(set(pas) | set(bonus)):
-            cand.append(dict(t=pos(b, s), f=0 if s in (0, 8) else 1 if s in (4, 12) else 2 if s % 2 == 0 else 3, dbl=s in double, d=0, p=None, mini=2 if s in bonus and s not in pas else 0))
+        trous = set()                                               # mélodie lente : on tape aussi le tempo entre deux notes
+        l = sorted(set(pas))+[16]
+        for x, y in zip(l, l[1:]):
+            for q in range(x+4, y-3, 4): trous.add(q)
+        bonus = set(bonus) | trous
+        for s in sorted(set(pas) | bonus):
+            cand.append(dict(t=pos(b, s), f=0 if s in (0, 8) else 1 if s in (4, 12) else 2 if s % 2 == 0 else 3, dbl=s in double, d=0, p=None, mini=0 if s in pas else 1 if s in trous else 2))
     ban = [[0, "Warm up!", "violet"]]; sec = lambda b, s=0: round(pos(b, s), 3)
     b = 0; vus = {}
     for typ, nb in forme:
@@ -183,8 +202,10 @@ def produire(d):
             for i in range(nb): batterie(b+i, d["bat"]["B"]); basse(b+i, (0, 7)[i % 2], "B"); accomp(b+i, (0, 7)[i % 2], "B"); melodie(b+i, hook[(0, 7)[i % 2]], d["voix"]["B"]); propose(b+i, [n[0] for n in hook[(0, 7)[i % 2]]])
         b += nb
     FIN = b; coup("k", pos(FIN)); coup("s", pos(FIN)); coup("c", pos(FIN)) if "c" in kit else None
-    put("bas", d["basse_fn"](d["rac"][0], 1.2), pos(FIN)); melodie(FIN, [(0, d["acc"][0][-1]+12, 1.5/STEP), (0, d["acc"][0][0]+12, 1.5/STEP)], d["voix"]["B"], .8)
-    for pas, l, fn, gain in d["accomp"]["P"][:1]: put("acc", fn(d["acc"][0], 1.6) if not isinstance(l, tuple) else fn([d["acc"][0][0]], 1.6), pos(FIN), gain)
+    a0 = d["acc"][0][0] if isinstance(d["acc"][0], tuple) else d["acc"][0]; r0 = d["rac"][0][0] if isinstance(d["rac"][0], tuple) else d["rac"][0]
+    melodie(FIN, [(0, a0[-1]+12, 1.5/STEP), (0, a0[0]+12, 1.5/STEP)], d["voix"]["B"], .8)
+    put("bas", d["basse_fn"](r0, 1.2), pos(FIN))
+    for pas, l, fn, gain in d["accomp"]["P"][:1]: put("acc", fn(a0, 1.6) if not isinstance(l, tuple) else fn([a0[0]], 1.6), pos(FIN), gain)
     cand.append(dict(t=pos(FIN), f=-1, dbl=True, d=0, p=None, mini=0))
     # ----- mixage : dosage mesuré pour que la basse cogne ET que la mélodie domine -----
     def ir(s, k, fc): t = np.arange(int(s*SR))/SR; h = np.stack([filt(rng.normal(size=len(t)), fc)*np.exp(-t*k) for _ in "LR"], 1); h[:int(.012*SR)] = 0; return h/np.sqrt((h**2).sum(0))
@@ -206,7 +227,7 @@ def produire(d):
     for _ in range(6): y = np.tanh(mix*g*1.1); g *= d.get("niveau", .33)/rms(y)     # même volume perçu d'un morceau à l'autre
     mix = np.tanh(mix*g*1.1); mix *= .93/np.abs(mix).max(); r = int(1.2*SR); mix[-r:] *= np.linspace(1, 0, r)[:, None]
     dossier = RACINE/d["id"]; dossier.mkdir(exist_ok=True); wav = f"/tmp/{d['id']}.wav"; wavfile.write(wav, SR, (mix*32767).astype(np.int16))
-    subprocess.run(["ffmpeg","-v","error","-y","-i",wav,"-b:a","160k","-metadata",f"title={d['titre']}",str(dossier/"audio.mp3")], check=True)
+    subprocess.run(["ffmpeg","-v","error","-y","-i",wav,"-b:a",d.get("debit", "128k"),"-metadata",f"title={d['titre']}",str(dossier/"audio.mp3")], check=True)
     # ----- filtrage de la partition -----
     niveaux = {}
     for niv, (nom, mini) in enumerate((("facile", .42), ("normal", .2), ("difficile", .102))):

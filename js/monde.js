@@ -1,6 +1,8 @@
 // Le décor 3D : rue, façades-égaliseurs, public, baskets, notes. Aucune règle de jeu ici.
 import * as T from '../vendor/three.module.min.js';
-import { DECORS, chapeau } from './decors.js';
+import { DECORS as D1, chapeau } from './decors.js';
+import { DECORS2, chapeau2 } from './decors2.js';
+const DECORS = { ...D1, ...DECORS2 };
 
 export const VITESSE = 15;                       // unités par seconde : la route avance au rythme des notes
 const COUL = { rose: '#ff3a72', turquoise: '#0fc7c3', soleil: '#ffcb3d', craie: '#fff6e3', encre: '#1f1147' };
@@ -126,7 +128,7 @@ function spectateur(i, coiffe) {
     m.push([new T.SphereGeometry(.12, 10, 8), '#fff', M(s * .15, 1.2, .37, 0, 0, 0, 1, 1.15, .6)], [new T.SphereGeometry(.06, 8, 6), COUL.encre, M(s * .14, 1.2, .455)]);
     m.push([new T.CapsuleGeometry(.09, .5, 4, 8), corps, M(s * .55, 1.18, .02, 0, 0, s * -.55)]);
   }
-  m.push(...chapeau(coiffe, M, corps, casque));
+  m.push(...(chapeau2(coiffe, M, corps, casque) || chapeau(coiffe, M, corps, casque)));
   m.push([new T.TorusGeometry(.1, .025, 6, 12, Math.PI), COUL.encre, M(0, 1.03, .42, 0, 0, Math.PI)]);
   return fusion(m);
 }
@@ -191,6 +193,7 @@ export function changerDecor(id) {               // remplace la rue, le ciel, la
   if (a.facettes) astre.add(new T.Mesh(new T.SphereGeometry(a.r, 22, 14), new T.MeshStandardMaterial({ color: a.c, flatShading: true, roughness: .25, metalness: .35, emissive: '#b04ad0', emissiveIntensity: .35, fog: false })), new T.Mesh(new T.CylinderGeometry(.12, .12, 30), mb('#e9ecff')));
   else if (a.pixels) for (const [l, h] of [[2, 1.2], [1.6, 1.6], [1.2, 2]]) astre.add(new T.Mesh(new T.PlaneGeometry(a.r * l, a.r * h), mb(a.c)));
   else astre.add(new T.Mesh(new T.CircleGeometry(a.r, 48), mb(a.c)));
+  if (a.rayures) for (let i = 0; i < 6; i++) { const q = new T.Mesh(new T.PlaneGeometry(a.r * 2.1, .25 + i * .17), mb(d.ciel[2])); q.position.set(0, a.r * (.12 - i * .17), .5); astre.add(q); }
   if (a.anneau) { const o = new T.Mesh(new T.TorusGeometry(a.r * 1.55, .5, 4, 60), mb(a.anneau)); o.rotation.set(1.3, .25, 0); astre.add(o); }
   astre.position.set(0, a.y, -90); scene.add(astre);
   points.visible = !!d.ambiance; if (d.ambiance) { points.material.color.set(d.ambiance[0]); vPoints = d.ambiance[1]; points.material.size = d.ambiance[2] ? .13 : .17; }
@@ -235,7 +238,7 @@ export function image(dt, notes, t, tb, niv, roule) {
       tmp.scale.set(s.t, s.t * (1 + saut * .15), s.t); tmp.updateMatrix(); im.setMatrixAt(i, tmp.matrix);
     }); im.instanceMatrix.needsUpdate = true;
   }
-  if (points.visible) { const q = points.geometry.attributes.position; for (let i = 0; i < q.count; i++) { let y = q.getY(i) + dt * vPoints * (.6 + (i % 5) * .2), z = q.getZ(i) + dt * roule * (vPoints < .1 ? 1 : VITESSE * .5); if (y > 18) y = 0; if (z > 2) z = -60; q.setY(i, y); q.setZ(i, z); } q.needsUpdate = true; }
+  if (points.visible) { const q = points.geometry.attributes.position; for (let i = 0; i < q.count; i++) { let y = q.getY(i) + dt * vPoints * (.6 + (i % 5) * .2), z = q.getZ(i) + dt * roule * (vPoints < .1 ? 1 : VITESSE * .5); if (y > 18) y = 0; else if (y < 0) y = 18; if (z > 2) z = -60; q.setY(i, y); q.setZ(i, z); } q.needsUpdate = true; }
   if (decorActuel.astre.facettes) astre.rotation.y += dt * .5;
   // baskets : pointe levée au repos, claquée au sol quand on tape
   pieds.forEach((p, i) => {
@@ -271,4 +274,9 @@ export function image(dt, notes, t, tb, niv, roule) {
   vueMenu += ((menu ? 1 : 0) - vueMenu) * (1 - Math.exp(-dt * 5));
   const r = camera.recul; camera.position.set(0, 4.2 * r, 6.1 * r); camera.rotation.set(-(25.6 + vueMenu * 11) * Math.PI / 180, 0, 0); camera.updateProjectionMatrix();
   rendu.render(scene, camera);
+}
+export const identifiants = Object.keys(DECORS), triangles = () => rendu.info.render.triangles;
+export function photographier() {                // cadrage « pochette » : le décor sans les pieds ni les pistes
+  for (const o of [...pieds.map(p => p.pivot), ...anneaux]) o.visible = false;
+  camera.position.set(0, 3.1, 7); camera.rotation.set(.055, 0, 0); camera.fov = 50; camera.updateProjectionMatrix(); rendu.render(scene, camera);
 }

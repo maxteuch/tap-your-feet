@@ -32,6 +32,15 @@ export function jouer(depuis, dans) {            // lance le morceau à `depuis`
   t0 = quand - depuis;
 }
 export function arreter() { if (source) { try { source.stop(); } catch { /* déjà arrêté */ } source.disconnect(); source = null; } }
+// extrait du catalogue : un seul à la fois
+let extrait = null, jeton = 0;
+export function stopExtrait() { jeton++; if (extrait) { const { s, g } = extrait; extrait = null; g.gain.setTargetAtTime(0, ctx.currentTime, .03); s.onended = null; s.stop(ctx.currentTime + .15); } }
+export async function jouerExtrait(url, fin) {   // renvoie une fonction de progression 0-1, ou null si on a changé d'avis entre-temps
+  await demarrer(); stopExtrait(); const j = jeton; maitre.gain.value = 1;
+  const r = await fetch(url); if (!r.ok) throw new Error('extrait'); const b = await ctx.decodeAudioData(await r.arrayBuffer()); if (j !== jeton) return null;
+  const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.connect(g).connect(maitre); s.start(); const t = ctx.currentTime;
+  extrait = { s, g }; s.onended = () => { extrait = null; fin(); }; return () => (ctx.currentTime - t) / b.duration;
+}
 const latence = () => ctx.outputLatency || ctx.baseLatency || 0;
 function horloge(ms) {                           // currentTime avance par à-coups : on le lisse
   const brut = ctx.currentTime - performance.now() / 1000;

@@ -35,11 +35,11 @@
   <button id="btn-reglages" class="rond" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 6h9v3H4zM17 6h3v3h-3zM13 4h4v7h-4zM4 15h3v3H4zM11 15h9v3h-9zM7 13h4v7H7z"/></svg></button>
   <h1><span>Tap</span> <span>Your</span> <span>Feet</span></h1>
   <section class="panneau">
-    <div id="morceau">
-      <button id="prec" aria-label="Morceau précédent"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button>
-      <div aria-live="polite"><h2>…</h2><p></p><p id="record"></p></div>
-      <button id="suiv" aria-label="Morceau suivant"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>
-    </div>
+    <button id="morceau" aria-label="Changer de morceau">
+      <img id="pochette" alt="" width="104" height="78">
+      <span><strong id="m-titre">…</strong><em id="m-style"></em><em id="record"></em></span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg>
+    </button>
     <div id="niveaux" role="radiogroup" aria-label="Difficulté">
       <button role="radio" data-n="facile">Facile</button>
       <button role="radio" data-n="normal">Normal</button>
@@ -50,6 +50,12 @@
     <p id="astuce">Tape à gauche et à droite de l’écran avec tes pouces.</p>
   </section>
 </main>
+
+<div id="catalogue" class="ecran">
+  <header><h2>Catalogue</h2><button id="btn-fermer-cat" class="rond" aria-label="Fermer le catalogue"><svg viewBox="0 0 24 24"><path d="M5.6 3.8 12 10.2l6.4-6.4 1.8 1.8-6.4 6.4 6.4 6.4-1.8 1.8-6.4-6.4-6.4 6.4-1.8-1.8 6.4-6.4-6.4-6.4z"/></svg></button></header>
+  <nav id="filtres" aria-label="Filtrer par style"></nav>
+  <div id="grille"></div>
+</div>
 
 <div id="pause" class="ecran voile">
   <section class="panneau">
@@ -80,6 +86,8 @@
       <span class="pas"><button id="dec-moins" aria-label="Moins 5 millisecondes">−</button><output id="dec">0 ms</output><button id="dec-plus" aria-label="Plus 5 millisecondes">+</button></span></div>
     <p class="aide">Avec des écouteurs Bluetooth, le son arrive en retard. Lance le réglage automatique et tape en rythme.</p>
     <button id="btn-calibrer" class="second">Régler automatiquement</button>
+    <button id="btn-tout" class="second">Télécharger tous les morceaux</button>
+    <p id="aide-tout" class="aide">Pour jouer sans connexion. Environ 95 Mo, de préférence en Wi-Fi.</p>
     <p id="installer" class="aide" hidden>Pour installer le jeu : Partager, puis « Sur l’écran d’accueil ».</p>
     <button id="btn-fermer" class="gros">Fermer</button>
   </section>

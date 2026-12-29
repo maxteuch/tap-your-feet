@@ -1,0 +1,9 @@
+<!DOCTYPE html><meta charset="utf-8"><!-- Sert à photographier chaque décor pour le catalogue -->
+<style>body{margin:0;overflow:hidden}canvas{width:100vw;height:100vh;display:block}</style><canvas id="c"></canvas>
+<script type="module">
+import * as Monde from '../js/monde.js';
+Monde.creer(document.querySelector('#c')); Monde.modeMenu(false); window.ids = Monde.identifiants;
+const niv = new Float32Array([.9, .7, .95, .6, .8, .55, .7, .5]);
+window.montre = id => { const t = performance.now(); Monde.changerDecor(id); const d = Math.round(performance.now() - t); for (let i = 0; i < 25; i++) Monde.image(.05, i < 24 ? [] : [{ t: .55, p: 0, d: 0, etat: 0 }, { t: .95, p: 1, d: 0, etat: 0 }, { t: 1.4, p: 0, d: 0, etat: 0 }], 0, 3.45, niv, 0); Monde.photographier(); return d + ' ms, ' + Monde.triangles() + ' triangles'; };
+window.pret = true;
+</script>
